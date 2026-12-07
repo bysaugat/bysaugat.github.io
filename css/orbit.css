@@ -145,7 +145,13 @@ html, body { overflow-x: clip; }
 /* ───────── Performance (phones and tablets) ───────── */
 @media (max-width: 1000px), (pointer: coarse) {
   .grain { display: none; }
-  .frame__blob { will-change: auto; }
+  .frame__blob { will-change: auto; animation: none; }
+  /* the background light was sized by the screen HEIGHT (vmax): when the address bar hides while scrolling,
+     the height changes and the blue glow jumped. Lock the layer to the tallest viewport and size by width. */
+  .frame { bottom: auto; height: 100vh; height: 100lvh; }
+  .frame__blob--blue { width: 150vw; height: 118vw; left: -40vw; bottom: -46vw; }
+  .frame__blob--lime { width: 118vw; height: 128vw; right: -44vw; top: -26vw; }
+  .frame__blob--deep { width: 108vw; height: 86vw; right: 10vw; bottom: -42vw; }
   /* backdrop blur re-renders whatever is under it on every scroll frame: use solid glass instead */
   .nav, .btn--glass, .menu { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   .nav { background: rgba(14, 14, 18, 0.94); }

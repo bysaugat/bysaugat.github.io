@@ -215,18 +215,21 @@
 
     // geometry (CSS px)
     // phones: him and the ring sit higher, so the title and buttons at the bottom stay readable
-    const cx = W / 2, cy = H * (small ? 0.4 : 0.52);
+    // phones: the group starts a little high (the title sits under it), then glides to the middle as the title fades
+    const mid = small ? 0.41 + 0.09 * out : 0;
+    const cx = W / 2, cy = H * (small ? mid : 0.52);
     const persp = Math.max(W, H) * 1.5;
-    const R = (small ? W * 0.56 : Math.min(W * 0.34, H * 0.66)) * (1 + open * 0.75);
+    // phones: a narrow ring (fits inside the screen) that only opens a little, so no card is ever cut off
+    const R = (small ? W * 0.3 : Math.min(W * 0.34, H * 0.66)) * (1 + open * (small ? 0.3 : 0.75));
     const RZ = R * 0.85;
-    const cw = small ? Math.max(70, W * 0.2) : clamp(W * 0.082, 92, 176);
+    const cw = small ? Math.max(58, W * 0.165) : clamp(W * 0.082, 92, 176);
     const ch = cw * 16 / 9;
-    const spread = H * (small ? 0.5 : 0.6);
+    const spread = H * (small ? 0.28 : 0.6); // phones: cards stay above the title and buttons
 
     // him: the colour + matte video, centred
-    const ph = small ? Math.min(H * 0.7, W * 1.5) : H * 0.97;
+    const ph = small ? Math.min(H * 0.52, W * 1.35) : H * 0.97;
     const pw = ph * 9 / 16, pS = 1 - open * 0.1;
-    const px = cx, py = H * (small ? 0.4 : 0.5);
+    const px = cx, py = H * (small ? mid : 0.5);
     const phw = pw * pS / 2, phh = ph * pS / 2;
     quad(personData, 0, [[px - phw, py - phh], [px + phw, py - phh], [px + phw, py + phh], [px - phw, py + phh]], [0, 0, 1, 1], [0, 1, pw, ph]);
 
@@ -236,10 +239,12 @@
     const k0 = persp / (persp - RZ);                       // perspective scale right in front
     const faceT = (py - phh + ph * pS * 0.20 - cy) / k0;     // face top / bottom, in ring units
     const faceB = (py - phh + ph * pS * 0.42 - cy) / k0;
-    const gap = (small ? 28 : 26) / k0, hh0 = ch / 2;
+    const gap = (small ? 18 : 26) / k0, hh0 = ch / 2;
+    // phones (narrow ring): keep the full bend while the card is in line with his face, ease it out beside him
+    const s0 = Math.min(0.9, ((pw * pS * 0.17) / k0 + cw / 2 + 8 / k0) / R), s1 = Math.min(1, s0 + 0.65);
     if (!sidesSet) {                                       // which side each card passes on: fixed, never flips
-      const mid = (faceT + faceB) / 2;
-      for (const c of cards) c.over = c.h * spread + H * 0.04 < mid;
+      const faceMid = (faceT + faceB) / 2;
+      for (const c of cards) c.over = c.h * spread + H * 0.04 < faceMid;
       sidesSet = true;
     }
     for (const c of cards) {
@@ -248,7 +253,8 @@
       const front = c.h * spread + H * 0.04;                 // its height when it is right in front of him
       const bend = c.over ? Math.min(0, faceT - gap - hh0 - front) : Math.max(0, faceB + gap + hh0 - front);
       c.x = s * R; c.z = co * RZ;
-      c.y = c.h * spread + co * H * 0.04 + bend * (co > 0 ? Math.pow(co, 1.5) : 0);
+      const w = co <= 0 ? 0 : small ? 1 - smooth(s0, s1, Math.abs(s)) : Math.pow(co, 1.5);
+      c.y = c.h * spread + co * H * 0.04 + bend * w;
       c.yaw = -s * 0.5 + c.tilt * 0.2;   // a little turn so the ring reads as 3D
       c.speed = Math.abs(spinVel + (reduced ? 0 : 0.16)) * R * Math.abs(co);
     }

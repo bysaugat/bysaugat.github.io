@@ -66,8 +66,8 @@ window.SITE = {
     intro: "No agency back-and-forth. You send the footage, I send back something ready to post.",
     steps: [
       { title: "Send your footage", note: "Day 0",
-        text: "Share one Drive or WeTransfer link: raw clips, script or voice-over, your logo, and a reel or two you like the style of." },
-      { title: "First cut", note: "2–3 days",
+        text: "Share one Drive or Blip link: raw clips, script or voice-over, your logo, and a reel or two you like the style of." },
+      { title: "First cut", note: "5–6 hours",
         text: "I edit the whole piece: hook, pacing, captions, motion graphics, colour and sound. You get a full draft, not a rough assembly." },
       { title: "Your notes", note: "2 revision rounds",
         text: "Send changes with time stamps on WhatsApp or email. I fix them and send the new version." },
@@ -79,9 +79,9 @@ window.SITE = {
   // Questions people ask before booking. ✏️ check every answer, especially times, revisions and price.
   faq: [
     { q: "What do I need to send?",
-      a: "Your raw footage (a Drive or WeTransfer link is fine), the script or the main points, your logo and brand colours, and one or two videos whose style you like. No script yet? Tell me the goal and I'll suggest the structure." },
+      a: "Your raw footage (a Drive or Blip link is fine), the script or the main points, your logo and brand colours, and one or two videos whose style you like. No script yet? Tell me the goal and I'll suggest the structure." },
     { q: "How long does an edit take?",
-      a: "Most reels are ready in 2–3 days. Ads, VSLs and longer brand films take about a week. Need it sooner? Ask, rush slots are sometimes free." },
+      a: "Most edits are ready in 5–6 hours. Longer pieces like VSLs and brand films can take a little more, depending on length. Need it sooner? Just ask." },
     { q: "How many revisions do I get?",
       a: "Two rounds of changes are included. Small fixes after that are no problem; a completely new direction counts as a new edit." },
     { q: "How much does a video cost?",

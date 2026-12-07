@@ -298,7 +298,7 @@ window.WORKS = [
     "type": "video",
     "w": 1080,
     "h": 1920,
-    "duration": 40.5,
+    "duration": 43.6,
     "src": "assets/work/yolo-bfcm.mp4",
     "loop": "assets/work/yolo-bfcm-loop.mp4",
     "poster": "assets/work/yolo-bfcm.jpg",

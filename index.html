@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Mrs+Saint+Delafield&family=Inter:wght@400;500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=33">
-  <link rel="stylesheet" href="css/fx.css?v=33">
+  <link rel="stylesheet" href="css/style.css?v=34">
+  <link rel="stylesheet" href="css/fx.css?v=34">
+  <link rel="stylesheet" href="css/orbit.css?v=34">
 </head>
 <body class="is-loading">
 
@@ -48,34 +49,28 @@
 
   <main class="shell" id="top">
 
-    <!-- HERO -->
-    <section class="hero">
-      <div class="hero__inner">
-        <div class="hero__fog"></div>
-        <div class="hero__copy">
+    <!-- HERO: Saugat floats in the middle, his edits orbit around him and spin as you scroll (js/orbit.js) -->
+    <section class="orbit" data-assets="assets/hero/" aria-label="Saugat, video editor and motion designer">
+      <div class="orbit__stick">
+        <div class="orbit__glow" aria-hidden="true"></div>
+        <p class="orbit__word" aria-hidden="true" data-site="name"></p>
+        <div class="orbit__stage">
+          <canvas class="orbit__canvas" aria-hidden="true"></canvas>
+          <!-- shown only when WebGL is not available -->
+          <video class="orbit__fallback" muted loop playsinline preload="none" poster="assets/hero/floating-me-poster.jpg" aria-hidden="true">
+            <source src="assets/hero/floating-me.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="orbit__copy">
           <p class="pill-tag"><span class="dot"></span><span data-site="available"></span></p>
-          <h1 class="hero__title">
-            <span class="line"><span data-hero="lineOne"></span></span>
-            <span class="line"><em class="accent" data-hero="accent"></em> <span data-hero="lineTwo"></span></span>
-          </h1>
-          <p class="hero__text" data-hero="text"></p>
+          <h1 class="orbit__title"><span data-hero="lineOne"></span><br><em class="accent" data-hero="accent"></em> <span data-hero="lineTwo"></span></h1>
           <div class="hero__actions">
             <a class="btn btn--lime" href="#work">See my work <svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
             <a class="btn btn--glass" href="#contact">Book a call</a>
           </div>
-          <p class="hero__role"><span data-site="role"></span> · <span data-site="location"></span></p>
         </div>
-        <div class="hero__stage" aria-hidden="true">
-          <svg class="hero__path" viewBox="0 0 700 700" preserveAspectRatio="none">
-            <defs><linearGradient id="heroPathGrad" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stop-color="#4a6dff" stop-opacity="0"/><stop offset=".25" stop-color="#4a6dff"/><stop offset=".7" stop-color="#6d8bff"/><stop offset="1" stop-color="#c8f28c" stop-opacity="0"/></linearGradient></defs>
-            <path d="M-60 650 C 80 520, 170 700, 300 560 S 560 430, 760 520"/>
-          </svg>
-          <div class="fan"></div>
-          <span class="orb orb--a"></span>
-          <span class="orb orb--b"></span>
-        </div>
-        <a class="hero__scroll" href="#skills" aria-label="Scroll down"><svg viewBox="0 0 24 24"><path d="M6 6l6 6 6-6M6 12l6 6 6-6"/></svg></a>
+        <p class="orbit__role"><span data-site="role"></span> · <span data-site="location"></span></p>
+        <a class="orbit__hint" href="#featured" aria-label="Scroll down"><span>Scroll</span><i></i></a>
       </div>
     </section>
 
@@ -125,6 +120,18 @@
         </div>
       </div>
       </div>
+    </section>
+
+    <!-- FEATURED: the wide film, shown big -->
+    <section class="feature" id="featured" aria-label="Featured film">
+      <div class="feature__head" data-reveal>
+        <p class="feature__kicker"><span class="dot"></span>Featured film</p>
+        <h2 class="feature__title"><em class="feature__client"></em> <span class="feature__name"></span></h2>
+      </div>
+      <button class="feature__player" type="button" data-cursor="Play" aria-label="Play the featured film with sound">
+        <video muted loop playsinline preload="none"></video>
+        <span class="feature__play"><svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" class="fill"/></svg>Watch with sound</span>
+      </button>
     </section>
 
     <!-- WORK COVERFLOW (Captions-style "Features") -->
@@ -226,9 +233,10 @@
 
   <div class="cursor" aria-hidden="true"><span class="cursor__label">Play</span></div>
 
-  <script src="content.js?v=33"></script>
-  <script src="works.js?v=33"></script>
-  <script src="js/main.js?v=33"></script>
-  <script src="js/fx.js?v=33"></script>
+  <script src="content.js?v=34"></script>
+  <script src="works.js?v=34"></script>
+  <script src="js/main.js?v=34"></script>
+  <script src="js/fx.js?v=34"></script>
+  <script src="js/orbit.js?v=34"></script>
 </body>
 </html>

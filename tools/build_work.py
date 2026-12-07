@@ -59,6 +59,18 @@ def probe(path):
     return w, h, float(d.get("format", {}).get("duration", 0) or 0)
 
 
+def fps_filter(path):
+    """High frame-rate renders are halved exactly (50 -> 25, 60 -> 30): half the decoding on phones, no judder."""
+    out = subprocess.run([FFPROBE, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate",
+                          "-of", "csv=p=0", str(path)], capture_output=True, text=True).stdout.split()
+    try:
+        # ffprobe can print the stream twice: take the first
+        num, _, den = out[0].partition("/"); fps = float(num) / float(den or 1)
+    except (ValueError, IndexError):
+        return ""
+    return f",fps={fps / 2:g}" if fps > 31 else ""
+
+
 def stale(out, src):
     return FORCE or not out.exists() or out.stat().st_mtime < src.stat().st_mtime
 
@@ -86,13 +98,14 @@ def best_moment(src, dur):
 def build_video(src, slug, start_at=None, note=None):
     w, h, dur = probe(src)
     full, loop, poster = OUT / f"{slug}.mp4", OUT / f"{slug}-loop.mp4", OUT / f"{slug}.jpg"
-    long_side = "1280"
+    # wide videos are shown big (the featured player), so they keep full HD; vertical reels are 720 x 1280
+    long_side = "1920" if w > h else "1280"
     scale = f"scale='if(gt(iw,ih),{long_side},-2)':'if(gt(iw,ih),-2,{long_side})'"
     if stale(full, src):
         print(f"  compressing  {src.name}")
         # GitHub's drag-and-drop upload takes files up to 25 MB, so squeeze harder until it fits
         for crf in (23, 26, 29, 32, 35):
-            run(["-i", str(src), "-vf", scale, "-c:v", "libx264", "-preset", "slow", "-crf", str(crf),
+            run(["-i", str(src), "-vf", scale + fps_filter(src), "-c:v", "libx264", "-preset", "slow", "-crf", str(crf),
                  "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(full)])
             if full.stat().st_size < MAX_BYTES:
                 break
@@ -107,7 +120,7 @@ def build_video(src, slug, start_at=None, note=None):
     if loop_stale:
         print(f"  preview loop {src.name}")
         small = scale.replace(long_side, "720")
-        run(["-ss", f"{start:.2f}", "-t", "6", "-i", str(src), "-vf", small, "-an", "-c:v", "libx264",
+        run(["-ss", f"{start:.2f}", "-t", "6", "-i", str(src), "-vf", small + fps_filter(src), "-an", "-c:v", "libx264",
              "-preset", "slow", "-crf", "22", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(loop)])
     if poster_stale:
         run(["-ss", f"{start + 0.3:.2f}", "-i", str(src), "-frames:v", "1",

@@ -26,6 +26,9 @@ window.SITE = {
     text: "I cut short-form reels, brand ads and motion graphics that stop the scroll and keep people watching to the very last frame.",
   },
 
+  // The wide film shown big under the hero ("Featured film"). Use its name from workInfo below.
+  featured: "notnorml-vsl-updated",
+
   // The 5 fanned cards at the top (centre one is at the front) and the phone in the contact card.
   // Use the names from workInfo below.
   heroVideos: ["yolo-v2-1", "ultima-cine-3", "e-sewa", "babal-host-v1", "ultima-cine-1"],
@@ -107,6 +110,14 @@ window.SITE = {
   // The key on the left is the file name in lowercase with dashes ("Yolo v6.mp4" → "yolo-v6",
   // "Babal host v2.1.mp4" → "babal-host-v2-1"). Lower "order" = shown first in the work carousel.
   workInfo: {
+    // newest work first  ✏️ check these titles
+    "notnorml-vsl-updated":          { order: 0.1, client: "NotNorml Media", title: "Video Sales Letter" },
+    "yolo-bfcm":                     { order: 0.2, client: "YOLO",           title: "Black Friday Sale" },
+    "leroy-part-1":                  { order: 0.3, client: "Leroy",          title: "Part 1" },
+    "notnorml-professional-video-1": { order: 0.4, client: "NotNorml Media", title: "Professional Video" },
+    "cinematographer":               { order: 0.5, client: "Cinematographer", title: "Showreel Edit" },
+    "yolo-bfcm-2":                   { order: 0.6, client: "YOLO",           title: "Black Friday Sale, Part 2" },
+    "leroy-part-2":                  { order: 0.7, client: "Leroy",          title: "Part 2" },
     "nest-nepal-v2-1":        { order: 1,  client: "Nest Nepal",         title: "Free Zoom, 40 Minutes" },
     "e-sewa":                 { order: 2,  client: "eSewa",              title: "Everyday Payments, Together" },
     "ultima-cine-3":          { order: 3,  client: "Ultima",             title: "Rose Gold, Cinematic" },

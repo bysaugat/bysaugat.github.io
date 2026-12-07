@@ -182,31 +182,19 @@
   lb.addEventListener("click", (e) => { if (e.target === lb || e.target === lbMedia) closeWork(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !lb.hidden) closeWork(); });
 
-  /* ── Hero: fanned 3D cards ── */
-  const fan = $(".fan");
-  const picked = (SITE.heroVideos || []).map(bySlug).filter(Boolean);
-  const heroWorks = (picked.length ? picked : [...WORKS.filter(isVertical), ...WORKS.filter((w) => !isVertical(w))]).slice(0, 5);
-  const POSES = [
-    { x: -1.12, y: 0.3, rz: -12, ry: 18, z: -140 },
-    { x: -0.5, y: 0.1, rz: -5, ry: 10, z: -50 },
-    { x: 0.14, y: -0.06, rz: 2, ry: 0, z: 30 },
-    { x: 0.76, y: -0.2, rz: 8, ry: -10, z: -40 },
-    { x: 1.36, y: -0.36, rz: 14, ry: -18, z: -130 },
-  ];
-  const fanCards = heroWorks.map((w, i) => {
-    const c = el("figure", "fan__card");
-    if (w.type === "video") {
-      const outer = heroWorks.length >= 5 && (i === 0 || i === heroWorks.length - 1);
-      const v = makeVideo(w.loop || w.src, w.poster, { autoplay: !outer });
-      if (outer) v.dataset.still = "1";
-      c.append(v);
-    }
-    else { const img = new Image(); img.src = w.src; img.alt = ""; c.append(img); }
-    c.dataset.cursor = "Play";
-    c.addEventListener("click", () => openWork(w));
-    fan.append(c);
-    return { node: c, pose: POSES[i + Math.floor((5 - heroWorks.length) / 2)] || POSES[2] };
-  });
+  /* ── Featured wide film (the hero itself is js/orbit.js) ── */
+  const fanCards = [];
+  const featureEl = $(".feature");
+  const featured = bySlug(SITE.featured) || WORKS.find((w) => w.type === "video" && !isVertical(w));
+  if (featureEl && featured?.type === "video") {
+    $(".feature__client", featureEl).textContent = featured.client || "Brand film";
+    $(".feature__name", featureEl).textContent = featured.title || "";
+    const player = $(".feature__player", featureEl), fv = $("video", player);
+    // phones preview the light 6-second loop; big screens preview the full film (muted). Click = watch with sound.
+    fv.dataset.src = matchMedia("(max-width: 700px)").matches ? (featured.loop || featured.src) : featured.src;
+    fv.poster = featured.poster || "";
+    player.addEventListener("click", () => { fv.pause(); openWork(featured); });
+  } else featureEl?.remove();
 
   /* ── Work coverflow ── */
   const stage = $(".flow__stage"), flow = $(".flow");
@@ -259,10 +247,10 @@
     const n = slides.length; if (!n) return;
     pos = reduced ? active : lerp(pos, active, Math.min(1, dt * 0.0055));
     if (Math.abs(pos - active) < 0.0005) pos = active;
-    const key = pos.toFixed(4) + (deckHover ? "h" : "") + flow.offsetHeight;
+    const key = pos.toFixed(4) + (deckHover ? "h" : "") + flowH;
     if (key === deckKey) return; // nothing moved since the last frame
     deckKey = key;
-    const unit = (flow.offsetHeight * 0.86 * 9) / 16;
+    const unit = (flowH * 0.86 * 9) / 16;
     slides.forEach((s, i) => {
       const d = wrapD(i - pos, n), a = Math.abs(d), sg = Math.sign(d);
       const x = sg * (a * unit * 0.56 - a * a * unit * 0.035);
@@ -277,7 +265,7 @@
       s.node.style.setProperty("--dim", Math.min(0.45, a * 0.11).toFixed(2));
     });
   }
-  let flowVisible = false;
+  let flowVisible = false, flowH = flow.offsetHeight;
   const go = (step) => { if (!slides.length) return; active += step; lastTouch = performance.now(); layoutFlow(); };
   setInterval(() => {
     if (flowVisible && !deckHover && !document.hidden && lb.hidden && performance.now() - lastTouch > 4500) { active += 1; layoutFlow(); }
@@ -393,14 +381,14 @@
     }
     if (t === curve) { curve.classList.toggle("is-on", en.isIntersecting); return; }
     if (t === bento) { bentoOn = en.isIntersecting; syncBentoVideos(); return; }
-    if (t === tl || t === scrub || t.dataset.fx) return;
+    if (t === tl || t === scrub || (t.dataset.fx && !t.classList.contains("feature__player"))) return;
     $$("video", t).forEach((v) => (en.isIntersecting && !v.dataset.still ? play(v) : v.pause()));
   }), { rootMargin: "300px" });
   const fxEls = $$("[data-fx]");
-  [$(".hero__stage"), $(".cta__visual"), flow, tl, curve, scrub, bento, ...fxEls].forEach((n) => n && vis.observe(n));
+  [$(".feature__player"), $(".cta__visual"), flow, tl, curve, scrub, bento, ...fxEls].forEach((n) => n && vis.observe(n));
   document.addEventListener("visibilitychange", () => $$("video").forEach((v) => {
     if (document.hidden) v.pause();
-    else if (!v.dataset.still && (v.closest(".lightbox") || inView.get(v.closest(".hero__stage, .cta__visual")) || v.closest(".slide.is-center") || (bentoOn && v.closest(".bento__card.is-active")))) play(v);
+    else if (!v.dataset.still && (v.closest(".lightbox") || inView.get(v.closest(".feature__player, .cta__visual")) || v.closest(".slide.is-center") || (bentoOn && v.closest(".bento__card.is-active")))) play(v);
   }));
 
   /* ── Reveal on scroll + count-up ── */
@@ -443,21 +431,21 @@
   document.addEventListener("pointerleave", () => cursor.classList.remove("is-on"));
 
   /* ── Main animation loop (only works on what's on screen) ── */
-  const heroInner = $(".hero__inner"), heroStage = $(".hero__stage"), phone = $(".phone"), ctaVisual = $(".cta__visual");
-  let fanW = 200, curveW = 1000, desktop = innerWidth > 1000;
+  const phone = $(".phone"), ctaVisual = $(".cta__visual");
+  // phones/tablets: no 3D scroll tilts or whip-pan skew (big repaints for little gain on a small screen)
+  const lite = matchMedia("(max-width: 1000px), (pointer: coarse)").matches;
+  let curveW = 1000, desktop = innerWidth > 1000;
   const measure = () => {
-    fanW = fanCards[0]?.node.offsetWidth || 200; curveW = curve.offsetWidth; desktop = innerWidth > 1000;
+    curveW = curve.offsetWidth; desktop = innerWidth > 1000; flowH = flow.offsetHeight;
     measureLane();
-    if (!desktop) { heroInner.style.transform = ""; heroInner.style.opacity = ""; }
   };
   measure();
   let pnx = 0, pny = 0, last = performance.now(), lastOn = -1, tlTarget = 0.1, lastSy = scrollY, vel = 0;
   const clientsTrack = $(".clients__track");
   const fxLast = new Map();
   // scroll-linked transitions: each [data-fx] element eases into place as it travels up the screen
-  function applyFx(node, vh) {
-    const r = node.getBoundingClientRect();
-    const p = ease(clamp((vh - r.top) / (vh * 0.7)));
+  function applyFx(node, vh, top) {
+    const p = ease(clamp((vh - top) / (vh * 0.7)));
     if (Math.abs((fxLast.get(node) ?? -1) - p) < 0.001) return;
     fxLast.set(node, p);
     const q = 1 - p, fx = node.dataset.fx;
@@ -480,32 +468,18 @@
   function frame(now) {
     const dt = Math.min(64, now - last); last = now;
     const vh = innerHeight, sy = scrollY;
+    // read every position first, then write styles (mixing them forced a full layout per element per frame)
+    const fxTops = !reduced && !lite ? fxEls.filter((n) => inView.get(n)).map((n) => [n, n.getBoundingClientRect().top]) : [];
+    const tlRect = inView.get(tl) ? tl.closest(".edit").getBoundingClientRect() : null;
+    const scrubRect = inView.get(scrub) ? scrub.getBoundingClientRect() : null;
+    const phoneRect = phone && inView.get(ctaVisual) ? phone.getBoundingClientRect() : null;
+
     vel = lerp(vel, clamp((sy - lastSy) / Math.max(dt, 1), -4, 4), 0.12); lastSy = sy;
     pnx = lerp(pnx, nx, 0.06); pny = lerp(pny, ny, 0.06);
-    if (!reduced) for (const n of fxEls) if (inView.get(n)) applyFx(n, vh);
-    // the brand strip leans with scroll speed, like a whip pan
-    if (clientsTrack && sy < vh * 2.5) clientsTrack.parentElement.style.transform = `skewX(${clamp(-vel * 6, -10, 10)}deg)`;
+    for (const [n, top] of fxTops) applyFx(n, vh, top);
+    // the brand strip leans with scroll speed, like a whip pan (desktop only)
+    if (!lite && clientsTrack && sy < vh * 3.5) clientsTrack.parentElement.style.transform = `skewX(${clamp(-vel * 6, -10, 10)}deg)`;
     if (finePointer) { cx = lerp(cx, mx, 0.2); cy = lerp(cy, my, 0.2); cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`; }
-
-    // hero: shrink as the next panel slides over it (desktop, where it's sticky) + fanned cards
-    const heroP = clamp(sy / vh);
-    const introDone = now - introStart > 2200;
-    if (heroP < 1 && (inView.get(heroStage) !== false || !introDone)) {
-      if (desktop) {
-        heroInner.style.transform = `scale(${1 - heroP * 0.08}) translateY(${heroP * 4}%)`;
-        heroInner.style.opacity = 1 - heroP * 0.55;
-      }
-      const W = fanW, H = W * 16 / 9, sp = desktop ? heroP : 0;
-      fanCards.forEach(({ node, pose }, i) => {
-        const intro = reduced ? 1 : ease(clamp((now - introStart - 250 - i * 110) / 1300));
-        const f = reduced ? 0 : Math.sin(now / 1100 + i * 1.3) * 7;
-        const x = pose.x * W * (1 + sp * 0.35) + pnx * (14 + Math.abs(pose.z) * 0.08);
-        const y = pose.y * H - sp * 48 * (i - 2) + f + (1 - intro) * vh * 0.9 + pny * 10;
-        const rz = pose.rz * (1 + sp * 0.6) + (1 - intro) * pose.rz * 2.5;
-        node.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${y}px, ${pose.z}px) rotateZ(${rz}deg) rotateY(${pose.ry + pnx * 10}deg) rotateX(${-pny * 8}deg)`;
-        node.style.opacity = intro;
-      });
-    }
 
     if (flowVisible) renderDeck(dt);
 
@@ -524,8 +498,8 @@
     }
 
     // 3D timeline: the section is pinned; the playhead travels left → right with the scroll, then the page moves on
-    if (inView.get(tl)) {
-      const sec = tl.closest(".edit"), r = sec.getBoundingClientRect();
+    if (tlRect) {
+      const r = tlRect;
       tlTarget = clamp(-r.top / Math.max(1, r.height - vh) * 1.08);
       const p = lerp(tlP, tlTarget, 0.14);
       if (Math.abs(p - tlP) > 0.0005) setPlayhead(p);
@@ -534,15 +508,15 @@
     }
 
     // scrubbed about paragraph
-    if (inView.get(scrub)) {
-      const r = scrub.getBoundingClientRect();
+    if (scrubRect) {
+      const r = scrubRect;
       const on = Math.round(clamp((vh * 0.82 - r.top) / (r.height + vh * 0.3)) * scrubWords.length);
       if (on !== lastOn) { scrubWords.forEach((w, i) => w.classList.toggle("on", i < on)); lastOn = on; }
     }
 
     // CTA phone parallax
-    if (phone && inView.get(ctaVisual)) {
-      const pr = phone.getBoundingClientRect();
+    if (phoneRect) {
+      const pr = phoneRect;
       const p = (pr.top + pr.height / 2 - vh / 2) / vh;
       phone.style.transform = `rotateY(${-18 + pnx * 8}deg) rotateX(${6 - pny * 6}deg) rotateZ(${4 + p * 6}deg) translateY(${p * 40}px)`;
     }

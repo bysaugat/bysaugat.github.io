@@ -96,11 +96,14 @@
 
     if (seen.get(man) && manLines.length) {
       const b = man.getBoundingClientRect();
-      const p = clamp(-b.top / Math.max(1, b.height - vh));
+      // the reveal starts while the section is still coming up the screen (top at 45% of the screen),
+      // not only once it has pinned, so the words answer the scroll sooner
+      const lead = vh * 0.45;
+      const p = clamp((lead - b.top) / Math.max(1, b.height - vh + lead));
       const L = manLines.length;
       manLines.forEach((ln, i) => {
         // each line: a solid lime bar first, then the bar retracts left → right to reveal the words
-        const q = reduced ? 1 : clamp((p - (i / L) * 0.7) / 0.24);
+        const q = reduced ? 1 : clamp((p - (i / L) * 0.62) / 0.22);
         if (Math.abs(q - ln.q) < 0.002) return;
         ln.q = q;
         ln.inner.style.clipPath = `inset(-0.2em ${((1 - q) * 100).toFixed(2)}% -0.2em 0)`;

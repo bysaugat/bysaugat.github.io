@@ -1,0 +1,83 @@
+/* v34 (2026-12-07): orbit hero, featured wide film, and phone performance fixes.
+   The previous version of the site is in backups/old-site-2026-12-07. */
+
+/* ───────── Hero orbit ───────── */
+/* tall section = room to spin the ring; the stage sticks for that whole distance */
+.orbit { position: relative; z-index: 1; height: 280vh; height: 280svh; }
+.orbit__stick { position: sticky; top: 0; height: calc(100vh - var(--gutter)); height: calc(100svh - var(--gutter)); min-height: 560px;
+  overflow: hidden; isolation: isolate; background: var(--panel); border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--line); }
+/* static light: a moving full-screen gradient costs GPU on phones for almost nothing */
+.orbit__glow { position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(42% 46% at 18% 80%, rgba(42, 75, 255, 0.36), transparent 70%),
+    radial-gradient(34% 38% at 84% 16%, rgba(200, 242, 140, 0.10), transparent 70%),
+    radial-gradient(60% 55% at 50% 52%, rgba(74, 109, 255, 0.10), transparent 72%); }
+/* the giant name rises behind him as you scroll */
+.orbit__word { position: absolute; z-index: -1; left: 50%; top: 50%; margin: 0; white-space: nowrap; pointer-events: none;
+  font: 600 clamp(64px, 24vw, 460px)/0.8 var(--sans); letter-spacing: -0.07em; text-transform: lowercase; color: var(--text);
+  transform: translate(-50%, -30%) scale(0.92); opacity: 0; will-change: transform, opacity; }
+
+.orbit__stage { position: absolute; inset: 0; }
+.orbit__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.orbit__fallback { display: none; }
+.no-gl .orbit__canvas { display: none; }
+.no-gl .orbit__fallback { display: block; position: absolute; left: 50%; top: 50%; height: 92%; aspect-ratio: 9 / 16; transform: translate(-50%, -50%); mix-blend-mode: lighten;
+  -webkit-mask: radial-gradient(48% 46% at 50% 50%, #000 62%, transparent 100%); mask: radial-gradient(48% 46% at 50% 50%, #000 62%, transparent 100%); }
+
+.orbit__copy { position: absolute; z-index: 2; left: var(--pad); bottom: clamp(26px, 5vh, 56px); max-width: 620px; will-change: transform, opacity; }
+.orbit__title { margin: 18px 0 22px; font: 500 clamp(40px, 5.4vw, 92px)/0.98 var(--sans); letter-spacing: -0.055em; text-shadow: 0 2px 30px rgba(5, 5, 6, 0.75); }
+.orbit__title .accent { font-size: 1.12em; line-height: 0.85; }
+.orbit__copy .hero__actions .btn { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.orbit__role { position: absolute; z-index: 2; right: var(--pad); top: 50%; margin: 0; writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg);
+  font: 500 11px var(--sans); letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); will-change: opacity; }
+.orbit__hint { position: absolute; z-index: 2; right: var(--pad); bottom: clamp(30px, 5vh, 60px); display: flex; align-items: center; gap: 10px;
+  font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); will-change: opacity; }
+.orbit__hint i { width: 1px; height: 38px; background: linear-gradient(var(--muted), transparent); }
+/* entrance once the loader lifts */
+.orbit__copy > * { opacity: 0; transform: translateY(18px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); }
+.orbit__copy > :nth-child(2) { transition-delay: 0.08s; } .orbit__copy > :nth-child(3) { transition-delay: 0.16s; }
+body.is-loaded .orbit__copy > * { opacity: 1; transform: none; }
+
+@media (max-width: 700px) {
+  .orbit { height: 230vh; height: 230svh; }
+  .orbit__role, .orbit__hint { display: none; }
+  .orbit__copy { right: var(--pad); }
+  .orbit__title { font-size: clamp(36px, 10.4vw, 48px); margin: 14px 0 18px; }
+}
+
+/* ───────── Featured wide film ───────── */
+.feature { position: relative; padding: clamp(64px, 9vw, 130px) var(--pad) clamp(30px, 4vw, 60px); border-top: 1px solid var(--line); }
+.feature__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 30px; max-width: 1280px; margin: 0 auto clamp(22px, 3vw, 36px); }
+.feature__kicker { display: flex; align-items: center; gap: 10px; margin: 0; font: 500 12px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.feature__title { margin: 0; font: 500 clamp(30px, 4.4vw, 64px)/1 var(--sans); letter-spacing: -0.05em; }
+.feature__client { display: block; margin-bottom: 6px; font: italic 400 0.62em/1 var(--serif); letter-spacing: -0.01em; color: var(--lime); }
+.feature__player { position: relative; display: block; width: 100%; max-width: 1280px; margin: 0 auto; padding: 0; border: 0; cursor: pointer;
+  aspect-ratio: 16 / 9; border-radius: clamp(16px, 2vw, 28px); overflow: hidden; background: #000 center / cover no-repeat;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 50px 120px rgba(42, 75, 255, 0.22); isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); }
+.feature__player video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.feature__play { position: absolute; left: clamp(14px, 2vw, 26px); bottom: clamp(14px, 2vw, 26px); display: inline-flex; align-items: center; gap: 9px;
+  padding: 12px 18px; border-radius: 99px; background: var(--lime); color: #0b0c08; font: 500 14px/1 var(--sans); transition: transform 0.3s var(--ease); }
+.feature__play svg { width: 13px; height: 13px; } .feature__play .fill { fill: currentColor; stroke: none; }
+.feature__player:hover .feature__play { transform: scale(1.05); }
+
+/* ───────── Performance (all screens) ───────── */
+/* clip on BOTH html and body: stops the sideways wobble on iPhone without breaking position: sticky */
+html, body { overflow-x: clip; }
+/* pinned sections use the small viewport height, so they don't jump when the phone's address bar hides */
+.manifesto__pin, .dvr__pin, .edit--pinned .edit__pin { height: 100vh; height: 100svh; }
+/* the film-grain layer was 4× the screen and sat above everything; now screen-sized */
+.grain { inset: 0; }
+
+/* ───────── Performance (phones and tablets) ───────── */
+@media (max-width: 1000px), (pointer: coarse) {
+  .grain { display: none; }
+  .frame__blob { will-change: auto; }
+  /* backdrop blur re-renders whatever is under it on every scroll frame: use solid glass instead */
+  .nav, .btn--glass, .menu { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .nav { background: rgba(14, 14, 18, 0.94); }
+  .btn--glass { background: rgba(30, 30, 36, 0.9); }
+  .menu { background: rgba(5, 5, 6, 0.98); }
+  /* fewer always-on animations */
+  .dot { animation: none; }
+  .orb { animation: none; }
+}

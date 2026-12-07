@@ -34,7 +34,7 @@ Open **`content.js`** in any text editor (TextEdit works, but **VS Code** is nic
    *First time only:* if your Mac says it can't be opened, right-click it → **Open** → **Open**.
 3. Refresh the website.
 
-The first 5 videos appear in the big 3D card fan at the top.
+The hero (you floating, with clips orbiting) uses `assets/hero/`. The wide film shown big under it is `featured` in `content.js`.
 
 ---
 
@@ -69,12 +69,16 @@ The `upload to github` folder is already set up as a Git repository linked to it
 | `css/style.css` | Colours, fonts, layout |
 | `js/main.js` | Animations and interactions |
 | `css/fx.css`, `js/fx.js` | Editing effects: 3D tools, render queue, pop-out, colour page, splat portrait |
+| `css/orbit.css`, `js/orbit.js`, `assets/hero/` | The floating-me orbit hero, the featured film and the phone speed fixes |
 | `backups/` | Earlier versions of the site, to roll back if needed |
 | `tools/build_work.py` | The script behind "Update my work" |
 
 ---
 
 ## Older versions (roll back)
+
+- `backups/old-site-2026-12-07`: the site just before the floating-me orbit hero (card-fan hero). To switch back,
+  copy everything inside that folder into the `website` folder (replace when asked), then double-click **Update my work.command**.
 
 - `backups/before-effects`: the site before any editing-software effects.
 - `backups/effects-v1`: the version with 3D tools, colour page, pop-out and splat portrait.

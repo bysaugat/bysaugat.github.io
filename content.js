@@ -59,15 +59,41 @@ window.SITE = {
     ],
   },
 
-  // "How I edit" timeline: one step per stretch of scrolling. tool = blade, select, fusion, color, audio, render
-  editSteps: [
-    { word: "Hook", rest: "them in a second.", tool: "select", text: "The first frame decides everything: a bold line, a pattern break, a reason to stay." },
-    { word: "Cut", rest: "the dead air.", tool: "blade", text: "Every pause and retake goes, so the reel never drags." },
-    { word: "Motion", rest: "that explains.", tool: "fusion", text: "Kinetic type, UI cards and graphics built in After Effects and Fusion." },
-    { word: "Colour", rest: "that feels premium.", tool: "color", text: "Graded in DaVinci Resolve so every shot matches your brand." },
-    { word: "Sound", rest: "you can feel.", tool: "audio", text: "Music cut on the beat, clean voice and subtle sound design." },
-    { word: "Deliver", rest: "ready to post.", tool: "render", text: "Exported for Reels, TikTok and YouTube, on time, every time." },
+  // "How it works": what working with you looks like, step by step.
+  // ✏️ check the "note" lines (days, revision rounds) match how you really work.
+  process: {
+    title: ["How it", "works"],
+    intro: "No agency back-and-forth. You send the footage, I send back something ready to post.",
+    steps: [
+      { title: "Send your footage", note: "Day 0",
+        text: "Share one Drive or WeTransfer link: raw clips, script or voice-over, your logo, and a reel or two you like the style of." },
+      { title: "First cut", note: "2–3 days",
+        text: "I edit the whole piece: hook, pacing, captions, motion graphics, colour and sound. You get a full draft, not a rough assembly." },
+      { title: "Your notes", note: "2 revision rounds",
+        text: "Send changes with time stamps on WhatsApp or email. I fix them and send the new version." },
+      { title: "Ready to post", note: "Every format",
+        text: "Final files sized for Reels, TikTok, Shorts and YouTube, plus a cover frame if you need one." },
+    ],
+  },
+
+  // Questions people ask before booking. ✏️ check every answer, especially times, revisions and price.
+  faq: [
+    { q: "What do I need to send?",
+      a: "Your raw footage (a Drive or WeTransfer link is fine), the script or the main points, your logo and brand colours, and one or two videos whose style you like. No script yet? Tell me the goal and I'll suggest the structure." },
+    { q: "How long does an edit take?",
+      a: "Most reels are ready in 2–3 days. Ads, VSLs and longer brand films take about a week. Need it sooner? Ask, rush slots are sometimes free." },
+    { q: "How many revisions do I get?",
+      a: "Two rounds of changes are included. Small fixes after that are no problem; a completely new direction counts as a new edit." },
+    { q: "How much does a video cost?",
+      a: "It depends on the length, how much motion graphics it needs and how many videos you want. Send me your project and you'll get a fixed price before any work starts." },
+    { q: "Can you add Nepali captions?",
+      a: "Yes. Styled captions in English or Romanized Nepali, timed word by word and designed to match your brand." },
+    { q: "Do you work with clients outside Nepal?",
+      a: "Yes. Files, feedback and calls all happen online, so it works the same wherever you are." },
   ],
+
+  // Quick picks above the message box in the contact card (tap to add them to your message)
+  needs: ["Reels", "Brand ad", "VSL", "Motion graphics", "Colour & sound"],
 
   // Big statement near the end — words light up as you scroll. Put *stars* around words to make them lime + italic.
   manifesto: "Cutting stories, chasing *retention*, turning raw footage into *reels* people actually finish. *Four years*, 500+ reels, one obsession: the *perfect cut.*",

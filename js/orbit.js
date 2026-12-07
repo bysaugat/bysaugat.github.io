@@ -144,6 +144,7 @@
 
   /* ───────── state ───────── */
   let progress = 0, spin = 0, spinVel = 0, idle = 0, last = performance.now();
+  let sidesSet = false; // which side of his face each card passes on (decided on the first frame)
   let running = false, raf = 0, inView = true;
 
   /* ───────── sizing (measured on resize only, never per frame) ───────── */
@@ -156,6 +157,7 @@
     gl.viewport(0, 0, canvas.width, canvas.height);
     secTop = section.getBoundingClientRect().top + window.scrollY;
     secRange = Math.max(1, section.offsetHeight - H);
+    sidesSet = false; // re-decide which side of his face each card passes on (new screen size)
     kick();
   }
   new ResizeObserver(measure).observe(stage);
@@ -221,22 +223,35 @@
     const ch = cw * 16 / 9;
     const spread = H * (small ? 0.5 : 0.6);
 
-    for (const c of cards) {
-      const th = angle + c.phase;
-      const s = Math.sin(th), co = Math.cos(th);
-      c.x = s * R; c.z = co * RZ; c.y = c.h * spread + co * H * 0.04;
-      c.yaw = -s * 0.5 + c.tilt * 0.2;   // a little turn so the ring reads as 3D
-      c.speed = Math.abs(spinVel + (reduced ? 0 : 0.16)) * R * Math.abs(co);
-    }
     // him: the colour + matte video, centred
     const ph = small ? Math.min(H * 0.7, W * 1.5) : H * 0.97;
     const pw = ph * 9 / 16, pS = 1 - open * 0.1;
     const px = cx, py = H * (small ? 0.4 : 0.5);
     const phw = pw * pS / 2, phh = ph * pS / 2;
     quad(personData, 0, [[px - phw, py - phh], [px + phw, py - phh], [px + phw, py + phh], [px - phw, py + phh]], [0, 0, 1, 1], [0, 1, pw, ph]);
-    // his face + headphones sit at 30–64 % across and 20–42 % down the cut-out frame (measured from the matte)
-    const face = { l: px - phw + pw * pS * 0.30, r: px - phw + pw * pS * 0.64, t: py - phh + ph * pS * 0.20, b: py - phh + ph * pS * 0.42 };
-    const gapPx = small ? 10 : 18;
+
+    // His face + headphones sit at 20-42 % down the cut-out (measured from the matte). Every card's orbit is
+    // bent once, as part of its path: as it comes round to the front it glides over or under his face along a
+    // smooth curve (like a tilted ring) and is back on its own height by the sides. Nothing reacts or jumps.
+    const k0 = persp / (persp - RZ);                       // perspective scale right in front
+    const faceT = (py - phh + ph * pS * 0.20 - cy) / k0;     // face top / bottom, in ring units
+    const faceB = (py - phh + ph * pS * 0.42 - cy) / k0;
+    const gap = (small ? 28 : 26) / k0, hh0 = ch / 2;
+    if (!sidesSet) {                                       // which side each card passes on: fixed, never flips
+      const mid = (faceT + faceB) / 2;
+      for (const c of cards) c.over = c.h * spread + H * 0.04 < mid;
+      sidesSet = true;
+    }
+    for (const c of cards) {
+      const th = angle + c.phase;
+      const s = Math.sin(th), co = Math.cos(th);
+      const front = c.h * spread + H * 0.04;                 // its height when it is right in front of him
+      const bend = c.over ? Math.min(0, faceT - gap - hh0 - front) : Math.max(0, faceB + gap + hh0 - front);
+      c.x = s * R; c.z = co * RZ;
+      c.y = c.h * spread + co * H * 0.04 + bend * (co > 0 ? Math.pow(co, 1.5) : 0);
+      c.yaw = -s * 0.5 + c.tilt * 0.2;   // a little turn so the ring reads as 3D
+      c.speed = Math.abs(spinVel + (reduced ? 0 : 0.16)) * R * Math.abs(co);
+    }
 
     const sorted = cards.slice().sort((a, b) => a.z - b.z);
     let back = 0;
@@ -251,19 +266,6 @@
         return [cx + x * k2, cy + y * k2];
       };
       const pts = [corner(-hw, -hh), corner(hw, -hh), corner(hw, hh), corner(-hw, hh)];
-      // a card passing IN FRONT of him slides up or down around his face instead of covering it
-      if (c.z > -RZ * 0.1) {
-        const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
-        const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
-        const overlapX = Math.min(r, face.r) - Math.max(l, face.l);
-        if (overlapX > 0) {
-          const up = c.h < 0.05; // fixed per card, so it never flips direction mid-pass
-          const need = up ? Math.max(0, b - face.t + gapPx) : Math.max(0, face.b - t + gapPx);
-          const w = smooth(0, Math.min(r - l, face.r - face.l) * 0.6, overlapX) * smooth(-RZ * 0.1, RZ * 0.15, c.z);
-          const dy = (up ? -need : need) * w;
-          for (const q of pts) q[1] += dy;
-        }
-      }
       const scale = persp / (persp - c.z);
       const depth = c.z / RZ * 0.5 + 0.5;                       // 0 far … 1 near
       const light = 0.38 + 0.62 * depth;

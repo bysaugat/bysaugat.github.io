@@ -335,7 +335,7 @@
   if (phoneWork?.type === "video") { phoneVideo.dataset.src = phoneWork.loop || phoneWork.src; phoneVideo.poster = phoneWork.poster || ""; phoneVideo.muted = true; }
   else $(".phone").style.display = "none";
 
-  /* ── (the 3D timeline was replaced by the before/after slider, js/compare.js) ── */
+  /* ── (the 3D timeline was removed; "How it works" is js/sections.js) ── */
   const tl = null, rig = null;
   let tlP = 0;
   const measureLane = () => 0, setPlayhead = () => {};

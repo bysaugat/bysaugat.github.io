@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Mrs+Saint+Delafield&family=Inter:wght@400;500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=35">
-  <link rel="stylesheet" href="css/fx.css?v=35">
-  <link rel="stylesheet" href="css/orbit.css?v=35">
+  <link rel="stylesheet" href="css/style.css?v=36">
+  <link rel="stylesheet" href="css/fx.css?v=36">
+  <link rel="stylesheet" href="css/orbit.css?v=36">
 </head>
 <body class="is-loading">
 
@@ -99,18 +99,11 @@
       <div class="bento" data-fx="tilt"></div>
     </section>
 
-    <!-- BEFORE / AFTER: the same 10 seconds, raw footage vs the final edit (js/compare.js) -->
-    <section class="ba" id="process" aria-label="Raw footage compared with the final edit">
-      <h2 class="rule-title" data-fx="split"><span class="script">Before</span><span>&amp; after</span></h2>
-      <p class="ba__hint" data-reveal>The same ten seconds. Drag across to see the raw footage turn into the final edit.</p>
-      <div class="ba__frame" data-cursor="Drag" data-src="assets/compare/vsl-before-after.mp4" data-poster="assets/compare/vsl-before-after.jpg">
-        <canvas class="ba__canvas" aria-hidden="true"></canvas>
-        <span class="ba__label ba__label--l">Raw footage</span>
-        <span class="ba__label ba__label--r">Final edit</span>
-        <div class="ba__handle" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
-        <input class="ba__range" type="range" min="0" max="100" value="50" aria-label="Compare raw footage and final edit">
-      </div>
-      <p class="ba__meta" data-reveal><em>NotNorml Media</em> Video Sales Letter · captions, motion graphics, cutouts, sound</p>
+    <!-- HOW IT WORKS: what working together looks like (text in content.js "process") -->
+    <section class="process" id="process">
+      <h2 class="rule-title" data-fx="split"><span class="script" data-process="0"></span><span data-process="1"></span></h2>
+      <p class="process__intro" data-reveal data-process="intro"></p>
+      <ol class="process__steps"></ol>
     </section>
 
     <!-- FEATURED: the wide (16:9) films, shown big in an app-style window -->
@@ -118,7 +111,7 @@
       <div class="feature__glow" aria-hidden="true"></div>
       <div class="feature__head">
         <p class="feature__kicker"><span class="dot"></span>Brand films</p>
-        <h2 class="feature__title">Made for the <em>big screen</em></h2>
+        <h2 class="feature__title">Longer stories, <em>same punch</em></h2>
         <div class="feature__tabs" role="tablist" aria-label="Choose a film"></div>
       </div>
       <div class="feature__window" data-fx="rise">
@@ -190,6 +183,18 @@
       </div>
     </section>
 
+    <!-- FAQ: the questions clients ask before booking (text in content.js "faq") -->
+    <section class="faq" id="faq">
+      <div class="faq__grid">
+        <div class="faq__side">
+          <h2 class="faq__title" data-reveal>Good to <em>know</em></h2>
+          <p class="faq__text" data-reveal>Quick answers to what people usually ask before we start. Anything else, just message me.</p>
+          <a class="btn btn--glass btn--sm faq__wa" data-reveal href="#contact" target="_blank" rel="noopener">Ask on WhatsApp</a>
+        </div>
+        <div class="faq__list"></div>
+      </div>
+    </section>
+
     <!-- CTA (AXIS-style gradient card) -->
     <section class="cta" id="contact">
       <div class="cta__card" data-fx="grow">
@@ -200,6 +205,7 @@
             <span data-cta="lineTwo"></span>
           </h2>
           <p class="cta__text" data-cta="text"></p>
+          <div class="cta__chips" role="group" aria-label="What do you need?"></div>
           <form class="cta__form">
             <input type="text" name="msg" placeholder="Tell me about your project…" aria-label="Your message">
             <button type="submit" aria-label="Send by email"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
@@ -230,11 +236,11 @@
 
   <div class="cursor" aria-hidden="true"><span class="cursor__label">Play</span></div>
 
-  <script src="content.js?v=35"></script>
-  <script src="works.js?v=35"></script>
-  <script src="js/main.js?v=35"></script>
-  <script src="js/fx.js?v=35"></script>
-  <script src="js/orbit.js?v=35"></script>
-  <script src="js/compare.js?v=35"></script>
+  <script src="content.js?v=36"></script>
+  <script src="works.js?v=36"></script>
+  <script src="js/sections.js?v=36"></script>
+  <script src="js/main.js?v=36"></script>
+  <script src="js/fx.js?v=36"></script>
+  <script src="js/orbit.js?v=36"></script>
 </body>
 </html>

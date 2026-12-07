@@ -27,7 +27,7 @@ window.SITE = {
   },
 
   // The wide film shown big under the hero ("Featured film"). Use its name from workInfo below.
-  featured: "notnorml-vsl-updated",
+  featured: "notnorml-vsl-video-updated",
 
   // The 5 fanned cards at the top (centre one is at the front) and the phone in the contact card.
   // Use the names from workInfo below.
@@ -111,7 +111,7 @@ window.SITE = {
   // "Babal host v2.1.mp4" → "babal-host-v2-1"). Lower "order" = shown first in the work carousel.
   workInfo: {
     // newest work first  ✏️ check these titles
-    "notnorml-vsl-updated":          { order: 0.1, client: "NotNorml Media", title: "Video Sales Letter" },
+    "notnorml-vsl-video-updated":    { order: 0.1, client: "NotNorml Media", title: "Video Sales Letter" },
     "yolo-bfcm":                     { order: 0.2, client: "YOLO",           title: "Black Friday Sale" },
     "leroy-part-1":                  { order: 0.3, client: "Leroy",          title: "Part 1" },
     "notnorml-professional-video-1": { order: 0.4, client: "NotNorml Media", title: "Professional Video" },

@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Mrs+Saint+Delafield&family=Inter:wght@400;500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=34">
-  <link rel="stylesheet" href="css/fx.css?v=34">
-  <link rel="stylesheet" href="css/orbit.css?v=34">
+  <link rel="stylesheet" href="css/style.css?v=35">
+  <link rel="stylesheet" href="css/fx.css?v=35">
+  <link rel="stylesheet" href="css/orbit.css?v=35">
 </head>
 <body class="is-loading">
 
@@ -99,39 +99,36 @@
       <div class="bento" data-fx="tilt"></div>
     </section>
 
-    <!-- INTERACTIVE 3D TIMELINE -->
-    <section class="edit edit--pinned" id="process">
-      <div class="edit__pin">
-      <h2 class="rule-title" data-fx="split"><span class="script">Inside</span><span>the timeline</span></h2>
-      <p class="edit__hint" data-reveal>Scroll to play the edit · the playhead follows you</p>
-      <div class="edit__grid">
-        <div class="tl" data-fx="push" aria-label="Interactive 3D editing timeline">
-          <div class="tl__stage">
-            <div class="tl__rig">
-              <div class="tl__ruler"></div>
-              <div class="tl__tracks"></div>
-              <div class="tl__playhead"><span class="tl__blade"></span></div>
-            </div>
-          </div>
-          <div class="tl__monitor" aria-hidden="true">
-            <div class="tl__screen"><img alt=""><span class="tl__caption"></span></div>
-            <div class="tl__bar"><span class="tl__rec"></span><span class="tl__tc">00:00:00:00</span></div>
-          </div>
-        </div>
+    <!-- BEFORE / AFTER: the same 10 seconds, raw footage vs the final edit (js/compare.js) -->
+    <section class="ba" id="process" aria-label="Raw footage compared with the final edit">
+      <h2 class="rule-title" data-fx="split"><span class="script">Before</span><span>&amp; after</span></h2>
+      <p class="ba__hint" data-reveal>The same ten seconds. Drag across to see the raw footage turn into the final edit.</p>
+      <div class="ba__frame" data-cursor="Drag" data-src="assets/compare/vsl-before-after.mp4" data-poster="assets/compare/vsl-before-after.jpg">
+        <canvas class="ba__canvas" aria-hidden="true"></canvas>
+        <span class="ba__label ba__label--l">Raw footage</span>
+        <span class="ba__label ba__label--r">Final edit</span>
+        <div class="ba__handle" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
+        <input class="ba__range" type="range" min="0" max="100" value="50" aria-label="Compare raw footage and final edit">
       </div>
-      </div>
+      <p class="ba__meta" data-reveal><em>NotNorml Media</em> Video Sales Letter · captions, motion graphics, cutouts, sound</p>
     </section>
 
-    <!-- FEATURED: the wide film, shown big -->
-    <section class="feature" id="featured" aria-label="Featured film">
-      <div class="feature__head" data-reveal>
-        <p class="feature__kicker"><span class="dot"></span>Featured film</p>
-        <h2 class="feature__title"><em class="feature__client"></em> <span class="feature__name"></span></h2>
+    <!-- FEATURED: the wide (16:9) films, shown big in an app-style window -->
+    <section class="feature" id="featured" aria-label="Brand films">
+      <div class="feature__glow" aria-hidden="true"></div>
+      <div class="feature__head">
+        <p class="feature__kicker"><span class="dot"></span>Brand films</p>
+        <h2 class="feature__title">Made for the <em>big screen</em></h2>
+        <div class="feature__tabs" role="tablist" aria-label="Choose a film"></div>
       </div>
-      <button class="feature__player" type="button" data-cursor="Play" aria-label="Play the featured film with sound">
-        <video muted loop playsinline preload="none"></video>
-        <span class="feature__play"><svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" class="fill"/></svg>Watch with sound</span>
-      </button>
+      <div class="feature__window" data-fx="rise">
+        <div class="feature__bar" aria-hidden="true"><i></i><i></i><i></i><span class="feature__url"></span></div>
+        <button class="feature__player" type="button" data-cursor="Play" aria-label="Play this film with sound">
+          <video muted loop playsinline preload="none"></video>
+          <span class="feature__play"><svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" class="fill"/></svg>Watch with sound</span>
+        </button>
+      </div>
+      <p class="feature__meta"><em class="feature__client"></em><span class="feature__name"></span><span class="feature__len"></span></p>
     </section>
 
     <!-- WORK COVERFLOW (Captions-style "Features") -->
@@ -233,10 +230,11 @@
 
   <div class="cursor" aria-hidden="true"><span class="cursor__label">Play</span></div>
 
-  <script src="content.js?v=34"></script>
-  <script src="works.js?v=34"></script>
-  <script src="js/main.js?v=34"></script>
-  <script src="js/fx.js?v=34"></script>
-  <script src="js/orbit.js?v=34"></script>
+  <script src="content.js?v=35"></script>
+  <script src="works.js?v=35"></script>
+  <script src="js/main.js?v=35"></script>
+  <script src="js/fx.js?v=35"></script>
+  <script src="js/orbit.js?v=35"></script>
+  <script src="js/compare.js?v=35"></script>
 </body>
 </html>

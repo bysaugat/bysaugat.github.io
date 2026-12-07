@@ -190,7 +190,7 @@
     const realDt = Math.max(0.001, (now - last) / 1000), dt = Math.min(0.1, realDt); last = now;
 
     // the scroll sets where the ring should be; the ring eases there (inertia) and keeps a slow drift of its own
-    const target = progress * Math.PI * 2 * 1.35;
+    const target = progress * Math.PI * 2 * 0.8; // short section (175svh): less than one turn, so it never whips
     const prev = spin;
     spin += (target - spin) * (1 - Math.exp(-dt * (reduced ? 30 : 5.5)));
     if (!reduced) idle += dt * 0.16;
@@ -199,11 +199,11 @@
 
     // scroll choreography
     const p = progress;
-    const open = smooth(0.55, 1, p);          // the ring widens near the end
-    const name = smooth(0.18, 0.62, p);       // the giant name rises behind him
+    const open = smooth(0.5, 1, p);           // the ring widens near the end
+    const name = smooth(0.06, 0.5, p);        // the giant name rises behind him (early: the section is short now)
     word.style.opacity = name.toFixed(3);
     word.style.transform = `translate(-50%, ${(-30 - name * 28).toFixed(2)}%) scale(${(0.92 + name * 0.08).toFixed(4)})`;
-    const out = smooth(0, 0.16, p);
+    const out = smooth(0, 0.22, p);
     copy.style.opacity = (1 - out).toFixed(3);
     copy.style.transform = `translateY(${(-out * 30).toFixed(1)}px)`;
     copy.style.pointerEvents = out > 0.9 ? "none" : "";
@@ -228,6 +228,16 @@
       c.yaw = -s * 0.5 + c.tilt * 0.2;   // a little turn so the ring reads as 3D
       c.speed = Math.abs(spinVel + (reduced ? 0 : 0.16)) * R * Math.abs(co);
     }
+    // him: the colour + matte video, centred
+    const ph = small ? Math.min(H * 0.7, W * 1.5) : H * 0.97;
+    const pw = ph * 9 / 16, pS = 1 - open * 0.1;
+    const px = cx, py = H * (small ? 0.4 : 0.5);
+    const phw = pw * pS / 2, phh = ph * pS / 2;
+    quad(personData, 0, [[px - phw, py - phh], [px + phw, py - phh], [px + phw, py + phh], [px - phw, py + phh]], [0, 0, 1, 1], [0, 1, pw, ph]);
+    // his face + headphones sit at 30–64 % across and 20–42 % down the cut-out frame (measured from the matte)
+    const face = { l: px - phw + pw * pS * 0.30, r: px - phw + pw * pS * 0.64, t: py - phh + ph * pS * 0.20, b: py - phh + ph * pS * 0.42 };
+    const gapPx = small ? 10 : 18;
+
     const sorted = cards.slice().sort((a, b) => a.z - b.z);
     let back = 0;
     sorted.forEach((c, k) => {
@@ -241,6 +251,19 @@
         return [cx + x * k2, cy + y * k2];
       };
       const pts = [corner(-hw, -hh), corner(hw, -hh), corner(hw, hh), corner(-hw, hh)];
+      // a card passing IN FRONT of him slides up or down around his face instead of covering it
+      if (c.z > -RZ * 0.1) {
+        const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+        const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
+        const overlapX = Math.min(r, face.r) - Math.max(l, face.l);
+        if (overlapX > 0) {
+          const up = c.h < 0.05; // fixed per card, so it never flips direction mid-pass
+          const need = up ? Math.max(0, b - face.t + gapPx) : Math.max(0, face.b - t + gapPx);
+          const w = smooth(0, Math.min(r - l, face.r - face.l) * 0.6, overlapX) * smooth(-RZ * 0.1, RZ * 0.15, c.z);
+          const dy = (up ? -need : need) * w;
+          for (const q of pts) q[1] += dy;
+        }
+      }
       const scale = persp / (persp - c.z);
       const depth = c.z / RZ * 0.5 + 0.5;                       // 0 far … 1 near
       const light = 0.38 + 0.62 * depth;
@@ -249,12 +272,6 @@
       quad(cardData, k * 6 * FLOATS, pts, rect, [blurUv, light, cw * scale * dpr, ch * scale * dpr]);
     });
 
-    // him: the colour + matte video, centred
-    const ph = small ? Math.min(H * 0.7, W * 1.5) : H * 0.97;
-    const pw = ph * 9 / 16, pS = 1 - open * 0.1;
-    const px = cx, py = H * (small ? 0.4 : 0.5);
-    const hw = pw * pS / 2, hh = ph * pS / 2;
-    quad(personData, 0, [[px - hw, py - hh], [px + hw, py - hh], [px + hw, py + hh], [px - hw, py + hh]], [0, 0, 1, 1], [0, 1, pw, ph]);
 
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindBuffer(gl.ARRAY_BUFFER, cardBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, cardData);

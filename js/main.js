@@ -182,26 +182,49 @@
   lb.addEventListener("click", (e) => { if (e.target === lb || e.target === lbMedia) closeWork(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !lb.hidden) closeWork(); });
 
-  /* ── Featured wide film (the hero itself is js/orbit.js) ── */
+  /* ── Brand films: every wide (16:9) video, in an app-style window with tabs (the hero itself is js/orbit.js) ── */
   const fanCards = [];
   const featureEl = $(".feature");
-  const featured = bySlug(SITE.featured) || WORKS.find((w) => w.type === "video" && !isVertical(w));
-  if (featureEl && featured?.type === "video") {
-    $(".feature__client", featureEl).textContent = featured.client || "Brand film";
-    $(".feature__name", featureEl).textContent = featured.title || "";
-    const player = $(".feature__player", featureEl), fv = $("video", player);
-    // phones preview the light 6-second loop; big screens preview the full film (muted). Click = watch with sound.
-    fv.dataset.src = matchMedia("(max-width: 700px)").matches ? (featured.loop || featured.src) : featured.src;
-    fv.poster = featured.poster || "";
-    player.addEventListener("click", () => { fv.pause(); openWork(featured); });
-  } else featureEl?.remove();
+  const wide = WORKS.filter((w) => w.type === "video" && !isVertical(w));
+  const first = bySlug(SITE.featured);
+  if (first && wide.includes(first)) { wide.splice(wide.indexOf(first), 1); wide.unshift(first); }
+  if (featureEl && wide.length) {
+    const player = $(".feature__player", featureEl), fv = $("video", player), tabsEl = $(".feature__tabs", featureEl);
+    const phoneSize = matchMedia("(max-width: 700px)").matches;
+    const mmss = (d) => `${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, "0")}`;
+    let current = null;
+    const show = (w, autoplay) => {
+      current = w;
+      $(".feature__client", featureEl).textContent = w.client || "Brand film";
+      $(".feature__name", featureEl).textContent = w.title || "";
+      $(".feature__len", featureEl).textContent = w.duration ? mmss(w.duration) : "";
+      $(".feature__url", featureEl).textContent = `bysaugat.github.io/films/${w.slug}`;
+      $$(".feature__tab", tabsEl).forEach((t) => t.setAttribute("aria-selected", t.dataset.slug === w.slug));
+      // phones preview the light 6-second loop; big screens preview the full film (muted). Click = watch with sound.
+      fv.pause();
+      if (fv.getAttribute("src")) { fv.removeAttribute("src"); fv.load(); }
+      fv.dataset.src = phoneSize ? (w.loop || w.src) : w.src;
+      fv.poster = w.poster || "";
+      if (autoplay) play(fv);
+    };
+    wide.forEach((w) => {
+      const t = el("button", "feature__tab", esc(w.client || w.title || "Film"));
+      t.type = "button"; t.setAttribute("role", "tab"); t.dataset.slug = w.slug;
+      t.addEventListener("click", () => show(w, true));
+      tabsEl.append(t);
+    });
+    if (wide.length < 2) tabsEl.remove();
+    show(wide[0], false);
+    player.addEventListener("click", () => { fv.pause(); openWork(current); });
+  } else if (featureEl) featureEl.remove();
 
   /* ── Work coverflow ── */
   const stage = $(".flow__stage"), flow = $(".flow");
   let slides = [], active = 0;
-  if (WORKS.length) {
-    const reps = Math.ceil(7 / WORKS.length);
-    const list = Array.from({ length: Math.max(1, reps) }, () => WORKS).flat();
+  const REELS = WORKS.filter((w) => w.type !== "video" || isVertical(w));
+  if (REELS.length) {
+    const reps = Math.ceil(7 / REELS.length);
+    const list = Array.from({ length: Math.max(1, reps) }, () => REELS).flat();
     slides = list.map((w, i) => {
       const s = el("div", "slide");
       s.style.aspectRatio = `${w.w || 9} / ${w.h || 16}`;
@@ -212,9 +235,9 @@
       s.append(media);
       s.append(el("span", "slide__tag", w.type === "video" ? (isVertical(w) ? "Reel" : "Film") : "Design"));
       stage.append(s);
-      return { node: s, media, work: w, real: i % WORKS.length };
+      return { node: s, media, work: w, real: i % REELS.length };
     });
-    $(".flow__total").textContent = String(WORKS.length).padStart(2, "0");
+    $(".flow__total").textContent = String(REELS.length).padStart(2, "0");
   } else {
     $(".flow").innerHTML = '<p class="work__hint">Add videos to the "best work" folder and run "Update my work" to fill this section.</p>';
     $(".flow__info").remove();
@@ -312,61 +335,10 @@
   if (phoneWork?.type === "video") { phoneVideo.dataset.src = phoneWork.loop || phoneWork.src; phoneVideo.poster = phoneWork.poster || ""; phoneVideo.muted = true; }
   else $(".phone").style.display = "none";
 
-  /* ── 3D editing timeline ── */
-  const tl = $(".tl"), rig = $(".tl__rig"), tracksEl = $(".tl__tracks"), playhead = $(".tl__playhead");
-  const monImg = $(".tl__screen img"), monCap = $(".tl__caption"), monTc = $(".tl__tc");
-  const posters = WORKS.filter((w) => w.poster).map((w) => w.poster);
-  const pick = (i) => posters.length ? posters[i % posters.length] : "";
-  const TRACKS = [
-    { name: "V3 TITLE", type: "title", clips: [[2, 16, "HOOK", "Stop <em>scrolling.</em>"], [30, 20, "CAPTION", "Every cut <em>on beat</em>"], [62, 14, "STAT", "<em>3×</em> watch time"], [82, 16, "CTA", "Link in <em>bio</em>"]] },
-    { name: "V2 MOTION", type: "fx", clips: [[8, 22, "Kinetic type"], [44, 18, "UI cards"], [70, 26, "Logo reveal"]] },
-    { name: "V1 VIDEO", type: "video", clips: [[0, 26, "A-roll"], [26, 18, "B-roll"], [44, 24, "Product"], [68, 32, "Talking head"]] },
-    { name: "A1 VOICE", type: "audio", clips: [[0, 58], [60, 40]] },
-    { name: "A2 MUSIC", type: "music", clips: [[0, 100]] },
-  ];
-  const wave = (n, seed) => Array.from({ length: n }, (_, i) => `<b style="--a:${(0.25 + 0.75 * Math.abs(Math.sin(i * 0.9 + seed) * Math.cos(i * 0.31 + seed * 2))).toFixed(2)}"></b>`).join("");
-  const ruler = $(".tl__ruler");
-  ruler.innerHTML = [0, 5, 10, 15, 20, 25, 30].map((t) => `<span style="left:${(t / 30) * 100}%">00:${String(t).padStart(2, "0")}</span>`).join("");
-  const liveClips = [];
-  TRACKS.forEach((t, ti) => {
-    const row = el("div", "tl__track", `<span class="tl__name">${t.name}</span>`);
-    const lane = el("div", "tl__lane");
-    t.clips.forEach(([start, len, label, caption], ci) => {
-      const c = el("div", `clip clip--${t.type === "music" ? "audio clip--music" : t.type}`);
-      c.style.left = start + "%"; c.style.width = `calc(${len}% - 3px)`;
-      if (t.type === "title") c.textContent = label;
-      else if (t.type === "fx") c.innerHTML = `<i></i>${esc(label)}<i></i>`;
-      else if (t.type === "video") { c.innerHTML = `<span>${esc(label)}</span>`; const img = pick(ci); if (img) c.style.backgroundImage = `url("${img}")`; }
-      else c.innerHTML = wave(Math.round(len * 1.1), ti * 3 + ci);
-      lane.append(c);
-      liveClips.push({ node: c, start, end: start + len, type: t.type, caption, poster: t.type === "video" ? pick(ci) : null });
-    });
-    row.append(lane); tracksEl.append(row);
-  });
-  let tlP = 0, tlHover = null, lastPoster = "", lastCap = "", tlLaneW = 0;
-  const measureLane = () => (tlLaneW = tracksEl.querySelector(".tl__lane").offsetWidth);
-  function setPlayhead(p) {
-    tlP = clamp(p);
-    playhead.style.transform = `translateX(${tlP * (tlLaneW || measureLane())}px)`;
-    const pct = tlP * 100;
-    let cap = "", poster = "";
-    liveClips.forEach((c) => {
-      const live = pct >= c.start && pct < c.end;
-      c.node.classList.toggle("is-live", live);
-      if (live && c.type === "title") cap = c.caption;
-      if (live && c.type === "video") poster = c.poster;
-    });
-    if (poster && poster !== lastPoster) { monImg.src = poster; lastPoster = poster; }
-    if (cap !== lastCap) {
-      monCap.classList.add("is-off");
-      setTimeout(() => { monCap.innerHTML = cap; monCap.classList.toggle("is-off", !cap); }, 120);
-      lastCap = cap;
-    }
-    const frames = Math.round(tlP * 30 * 25);
-    monTc.textContent = `00:00:${String(Math.floor(frames / 25)).padStart(2, "0")}:${String(frames % 25).padStart(2, "0")}`;
-  }
-  liveClips.forEach((c) => c.node.addEventListener("click", () => setPlayhead((c.start + 0.5) / 100)));
-  setPlayhead(0.1);
+  /* ── (the 3D timeline was replaced by the before/after slider, js/compare.js) ── */
+  const tl = null, rig = null;
+  let tlP = 0;
+  const measureLane = () => 0, setPlayhead = () => {};
 
   /* ── Play/pause videos by visibility ── */
   const inView = new Map();
@@ -455,6 +427,9 @@
     } else if (fx === "push") {
       node.style.transform = `perspective(1600px) translateY(${q * 90}px) rotateX(${q * 34}deg) scale(${0.82 + p * 0.18})`;
       node.style.opacity = 0.2 + p * 0.8;
+    } else if (fx === "rise") {
+      node.style.transform = `perspective(1800px) translateY(${q * 80}px) rotateX(${q * 24}deg) scale(${0.86 + p * 0.14})`;
+      node.style.opacity = 0.35 + p * 0.65;
     } else if (fx === "grow") {
       node.style.transform = `translateY(${q * 60}px) scale(${0.84 + p * 0.16})`;
       node.style.opacity = 0.3 + p * 0.7;

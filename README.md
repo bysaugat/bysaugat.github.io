@@ -40,7 +40,7 @@ The hero (you floating, with clips orbiting) uses `assets/hero/`. The wide film 
 
 ## 4. Put it online for free (GitHub Pages)
 
-Your site lives at **https://saugatdvr.github.io** (repository `saugatdvr/saugatdvr.github.io`).
+Your site lives at **https://saugatdvr.github.io** (repository `saugatdvr/saugatdvr.github.io`). To move it to **https://bysaugat.github.io**: rename your GitHub account to `bysaugat` (Settings → Account → Change username), then rename the repository to `bysaugat.github.io` (repo Settings → Repository name). GitHub redirects the old repository, but not the old saugatdvr.github.io page address.
 The `upload to github` folder is already set up as a Git repository linked to it.
 
 **First time**

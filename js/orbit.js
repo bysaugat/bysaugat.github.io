@@ -158,19 +158,84 @@
     secTop = section.getBoundingClientRect().top + window.scrollY;
     secRange = Math.max(1, section.offsetHeight - H);
     sidesSet = false; // re-decide which side of his face each card passes on (new screen size)
+    if (small) G = fitPhone();
     kick();
   }
-  new ResizeObserver(measure).observe(stage);
-  measure();
 
   // per-card layout: where it sits on the ring and how high (fixed, so the ring keeps its shape)
-  const cards = Array.from({ length: N }, (_, i) => ({
+  // phones: 7 of the 12 clips, so the small ring isn't a pile of overlapping cards
+  const LIST = small ? [0, 2, 3, 5, 7, 8, 10] : Array.from({ length: N }, (_, i) => i);
+  const M = LIST.length;
+  const cards = LIST.map((i, j) => ({
     i,
-    phase: (i / N) * Math.PI * 2,
-    h: (((i * 0.6180339) % 1) - 0.5),   // height in the ring, -0.5 … 0.5
-    tilt: (((i * 0.381966) % 1) - 0.5),  // a small personal lean
+    phase: (j / M) * Math.PI * 2,
+    h: small ? 0 : (((j * 0.6180339) % 1) - 0.5),   // height in the ring, -0.5 … 0.5 (phones: all on one path)
+    tilt: small ? 0 : (((j * 0.381966) % 1) - 0.5),  // a small personal lean
     z: 0,
   }));
+
+  /* Phones (v38): a tilted ring, seen from a little above. The front of the ring runs below his face (over
+     the laptop and legs), the back runs higher, behind his head and shoulders, where his body hides it.
+     So no card ever has to swerve round his face: every card follows the same smooth ellipse, nothing jumps.
+     The whole group is fitted once per screen size between the menu pill and the headline, and stays put. */
+  let G = null;
+  function phoneGeom(ph) {
+    const cw = Math.min(W * 0.15, ph * 0.12), ch = cw * 16 / 9;
+    const R = W * 0.34, RZ = R * 0.85, persp = Math.max(W, H) * 1.5;
+    const k0 = persp / (persp - RZ), kb = persp / (persp + RZ);
+    const T = ch * 0.9, spread = 0;                       // ring tilt (front lower, back higher); one path, no own heights
+    const faceB = -0.08 * ph;                              // chin, 42 % down the cut-out, relative to his centre
+    const cy = faceB + 16 + (ch * 0.5 + spread * 0.5 - T * 0.6) * k0; // front cards clear the chin from 60 % in front
+    const top = Math.min(-0.3 * ph, cy - (T + spread / 2 + ch / 2) * kb) - 6;
+    const bottom = Math.max(0.3 * ph, cy + (T + spread / 2 + ch / 2) * k0) + 6;
+    return { ph, cw, ch, R, T, spread, cy, top, bottom };
+  }
+  function fitPhone() {
+    const nav = document.querySelector(".nav");
+    const navB = Math.max(70, nav ? nav.getBoundingClientRect().bottom + 6 : 80);
+    const floor = Math.min(H - 20, copy.offsetTop - 14);   // the badge above the headline
+    const room = Math.max(160, floor - navB);
+    let g = null;
+    for (let ph = Math.min(H * 0.78, W * 1.75); ph > 120; ph *= 0.97) { g = phoneGeom(ph); if (g.bottom - g.top <= room) break; }
+    g.py = navB - g.top + Math.max(0, room - (g.bottom - g.top)) / 2;  // his centre, in stage px
+    g.cy += g.py; g.groupBottom = g.py + g.bottom;
+    spaceEvenly(g);
+    const wh = word.offsetHeight || W * 0.2;              // the giant name fills the space the headline leaves
+    g.wordTop = clamp((g.groupBottom + H) / 2 - wh * 0.55, g.groupBottom - wh * 0.1, H - wh - 12);
+    return g;
+  }
+
+  /* Even spacing (phones, v39): equal angles on a ring look uneven on a flat screen (cards bunch at the sides,
+     spread out in front). So each card's place on the ring is measured along the ellipse as it appears on screen,
+     in steps of one card plus a fixed gap: horizontally a card's width, vertically its height. The gap is solved
+     so the 7 cards close the loop exactly; neighbours then keep the same gap all the way round. */
+  function spaceEvenly(g) {
+    const persp = Math.max(W, H) * 1.5, RZ = g.R * 0.85, n = 720;
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const th = (i / n) * Math.PI * 2, s = Math.sin(th), co = Math.cos(th), k = persp / (persp - co * RZ);
+      pts.push([s * g.R * k, co * g.T * k, g.cw * k * Math.abs(Math.cos(s * 0.45)), g.ch * k]);
+    }
+    const steps = (gap) => { const out = [0];
+      for (let i = 1; i <= n; i++) { const a = pts[i - 1], b = pts[i];
+        out.push(out[i - 1] + Math.max(Math.abs(b[0] - a[0]) / (b[2] + gap), Math.abs(b[1] - a[1]) / (b[3] + gap))); }
+      return out; };
+    let lo = -40, hi = 240;
+    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (steps(m)[n] > M) lo = m; else hi = m; }
+    g.cum = steps((lo + hi) / 2); g.gap = (lo + hi) / 2;
+  }
+  // a card's place along the loop (0…1) → its angle on the ring
+  function ringAngle(u) {
+    const cum = G.cum, n = cum.length - 1, L = cum[n];
+    const t = (((u % 1) + 1) % 1) * L;
+    let lo = 0, hi = n;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= t) lo = m; else hi = m; }
+    const f = (t - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
+    return ((lo + f) / n) * Math.PI * 2;
+  }
+
+  new ResizeObserver(measure).observe(stage);
+  measure();
 
   const readScroll = () => { progress = clamp((window.scrollY - secTop) / secRange); };
   addEventListener("scroll", () => { readScroll(); kick(); }, { passive: true });
@@ -187,51 +252,28 @@
     for (let k = 0; k < 6; k++) { const j = order[k]; put(buf, base + k * FLOATS, c[j][0], c[j][1], uv[j][0], uv[j][1], rect, fx); }
   }
 
-  function frame(now) {
-    raf = 0;
-    const realDt = Math.max(0.001, (now - last) / 1000), dt = Math.min(0.1, realDt); last = now;
+  // shared per-frame geometry, written by desktopCards / phoneCards
+  const geo = { cx: 0, cy: 0, persp: 1, R: 1, RZ: 1, cw: 1, ch: 1 };
+  function setPerson(px, py, ph, pS) {
+    const pw = ph * 9 / 16, phw = pw * pS / 2, phh = ph * pS / 2;
+    quad(personData, 0, [[px - phw, py - phh], [px + phw, py - phh], [px + phw, py + phh], [px - phw, py + phh]], [0, 0, 1, 1], [0, 1, pw, ph]);
+  }
 
-    // the scroll sets where the ring should be; the ring eases there (inertia) and keeps a slow drift of its own
-    const target = progress * Math.PI * 2 * 0.8; // short section (175svh): less than one turn, so it never whips
-    const prev = spin;
-    spin += (target - spin) * (1 - Math.exp(-dt * (reduced ? 30 : 5.5)));
-    if (!reduced) idle += dt * 0.16;
-    spinVel = (spin - prev) / realDt; // real elapsed time, so a slow or busy device never fakes a fast spin
-    const angle = spin + idle;
-
-    // scroll choreography
-    const p = progress;
-    const open = smooth(0.5, 1, p);           // the ring widens near the end
-    const name = smooth(0.06, 0.5, p);        // the giant name rises behind him (early: the section is short now)
-    word.style.opacity = name.toFixed(3);
-    word.style.transform = `translate(-50%, ${(-30 - name * 28).toFixed(2)}%) scale(${(0.92 + name * 0.08).toFixed(4)})`;
-    const out = smooth(0, 0.22, p);
-    copy.style.opacity = (1 - out).toFixed(3);
-    copy.style.transform = `translateY(${(-out * 30).toFixed(1)}px)`;
-    copy.style.pointerEvents = out > 0.9 ? "none" : "";
-    for (const el of fades) el.style.opacity = (1 - out).toFixed(3);
-
-    refresh(personTex); refresh(atlasTex);
-
-    // geometry (CSS px)
-    // phones: him and the ring sit higher, so the title and buttons at the bottom stay readable
-    // phones: the group starts a little high (the title sits under it), then glides to the middle as the title fades
-    const mid = small ? 0.41 + 0.09 * out : 0;
-    const cx = W / 2, cy = H * (small ? mid : 0.52);
+  // laptops and desktops (v36, approved): a wide ring, cards bend once over or under his face
+  function desktopCards(angle, open) {
+    const cx = W / 2, cy = H * 0.52;
     const persp = Math.max(W, H) * 1.5;
-    // phones: a narrow ring (fits inside the screen) that only opens a little, so no card is ever cut off
-    const R = (small ? W * 0.3 : Math.min(W * 0.34, H * 0.66)) * (1 + open * (small ? 0.3 : 0.75));
+    const R = Math.min(W * 0.34, H * 0.66) * (1 + open * 0.75);
     const RZ = R * 0.85;
-    const cw = small ? Math.max(58, W * 0.165) : clamp(W * 0.082, 92, 176);
+    const cw = clamp(W * 0.082, 92, 176);
     const ch = cw * 16 / 9;
-    const spread = H * (small ? 0.28 : 0.6); // phones: cards stay above the title and buttons
+    const spread = H * 0.6;
+    Object.assign(geo, { cx, cy, persp, R, RZ, cw, ch });
 
     // him: the colour + matte video, centred
-    const ph = small ? Math.min(H * 0.52, W * 1.35) : H * 0.97;
-    const pw = ph * 9 / 16, pS = 1 - open * 0.1;
-    const px = cx, py = H * (small ? mid : 0.5);
-    const phw = pw * pS / 2, phh = ph * pS / 2;
-    quad(personData, 0, [[px - phw, py - phh], [px + phw, py - phh], [px + phw, py + phh], [px - phw, py + phh]], [0, 0, 1, 1], [0, 1, pw, ph]);
+    const ph = H * 0.97, pS = 1 - open * 0.1;
+    const py = H * 0.5, phh = ph * pS / 2;
+    setPerson(cx, py, ph, pS);
 
     // His face + headphones sit at 20-42 % down the cut-out (measured from the matte). Every card's orbit is
     // bent once, as part of its path: as it comes round to the front it glides over or under his face along a
@@ -239,9 +281,7 @@
     const k0 = persp / (persp - RZ);                       // perspective scale right in front
     const faceT = (py - phh + ph * pS * 0.20 - cy) / k0;     // face top / bottom, in ring units
     const faceB = (py - phh + ph * pS * 0.42 - cy) / k0;
-    const gap = (small ? 18 : 26) / k0, hh0 = ch / 2;
-    // phones (narrow ring): keep the full bend while the card is in line with his face, ease it out beside him
-    const s0 = Math.min(0.9, ((pw * pS * 0.17) / k0 + cw / 2 + 8 / k0) / R), s1 = Math.min(1, s0 + 0.65);
+    const gap = 26 / k0, hh0 = ch / 2;
     if (!sidesSet) {                                       // which side each card passes on: fixed, never flips
       const faceMid = (faceT + faceB) / 2;
       for (const c of cards) c.over = c.h * spread + H * 0.04 < faceMid;
@@ -253,11 +293,61 @@
       const front = c.h * spread + H * 0.04;                 // its height when it is right in front of him
       const bend = c.over ? Math.min(0, faceT - gap - hh0 - front) : Math.max(0, faceB + gap + hh0 - front);
       c.x = s * R; c.z = co * RZ;
-      const w = co <= 0 ? 0 : small ? 1 - smooth(s0, s1, Math.abs(s)) : Math.pow(co, 1.5);
+      const w = co <= 0 ? 0 : Math.pow(co, 1.5);
       c.y = c.h * spread + co * H * 0.04 + bend * w;
       c.yaw = -s * 0.5 + c.tilt * 0.2;   // a little turn so the ring reads as 3D
       c.speed = Math.abs(spinVel + (reduced ? 0 : 0.16)) * R * Math.abs(co);
     }
+  }
+
+  // phones (v38): the fitted tilted ring (see fitPhone); every card rides the same ellipse
+  function phoneCards(angle, open) {
+    const cx = W / 2, cy = G.cy;
+    const persp = Math.max(W, H) * 1.5;
+    const R = G.R * (1 + open * 0.1), RZ = R * 0.85;       // opens only a little: no card reaches the screen edge
+    Object.assign(geo, { cx, cy, persp, R, RZ, cw: G.cw, ch: G.ch });
+    setPerson(cx, G.py, G.ph, 1 - open * 0.05);
+    for (const c of cards) {
+      const th = ringAngle((angle + c.phase) / (Math.PI * 2)); // evenly spaced on screen, not by angle
+      const s = Math.sin(th), co = Math.cos(th);
+      c.x = s * R; c.z = co * RZ;
+      c.y = co * G.T;   // front low (below his chin), back high (behind his head)
+      c.yaw = -s * 0.45;
+      c.speed = Math.abs(spinVel + (reduced ? 0 : 0.16)) * R * Math.abs(co);
+    }
+  }
+
+  function frame(now) {
+    raf = 0;
+    const realDt = Math.max(0.001, (now - last) / 1000), dt = Math.min(0.1, realDt); last = now;
+
+    // the scroll sets where the ring should be; the ring eases there (inertia) and keeps a slow drift of its own
+    const target = progress * Math.PI * 2 * 0.8; // short section (175svh): less than one turn, so it never whips
+    const prev = spin;
+    spin += (target - spin) * (1 - Math.exp(-dt * (reduced ? 30 : small ? 4 : 5.5)));
+    if (!reduced) idle += dt * 0.16;
+    spinVel = (spin - prev) / realDt; // real elapsed time, so a slow or busy device never fakes a fast spin
+    const angle = spin + idle;
+
+    // scroll choreography
+    const p = progress;
+    const open = smooth(0.5, 1, p);           // the ring widens near the end
+    const name = small ? smooth(0.12, 0.5, p) : smooth(0.06, 0.5, p); // the giant name rises (phones: as the headline leaves)
+    word.style.opacity = name.toFixed(3);
+    word.style.transform = small && G
+      ? `translate(-50%, ${(G.wordTop + (1 - name) * 26).toFixed(1)}px) scale(${(0.94 + name * 0.06).toFixed(4)})` // phones: under the group
+      : `translate(-50%, ${(-30 - name * 28).toFixed(2)}%) scale(${(0.92 + name * 0.08).toFixed(4)})`;
+    const out = smooth(0, 0.22, p);
+    copy.style.opacity = (1 - out).toFixed(3);
+    copy.style.transform = `translateY(${(-out * 30).toFixed(1)}px)`;
+    copy.style.pointerEvents = out > 0.9 ? "none" : "";
+    for (const el of fades) el.style.opacity = (1 - out).toFixed(3);
+
+    refresh(personTex); refresh(atlasTex);
+
+    if (small && G) phoneCards(angle, open);
+    else desktopCards(angle, open);
+    const { cx, cy, persp, R, RZ, cw, ch } = geo;
 
     const sorted = cards.slice().sort((a, b) => a.z - b.z);
     let back = 0;
@@ -275,7 +365,7 @@
       const scale = persp / (persp - c.z);
       const depth = c.z / RZ * 0.5 + 0.5;                       // 0 far … 1 near
       const light = 0.38 + 0.62 * depth;
-      const blurPx = reduced ? 0 : Math.min(14, c.speed / 60 * 1.4);
+      const blurPx = reduced ? 0 : Math.min(small ? 5 : 14, c.speed / 60 * (small ? 0.9 : 1.4)); // phones: a light smear only
       const blurUv = (blurPx / (cw * scale)) * rect[2] * 0.5;  // per tap
       quad(cardData, k * 6 * FLOATS, pts, rect, [blurUv, light, cw * scale * dpr, ch * scale * dpr]);
     });
@@ -297,7 +387,7 @@
       gl.uniform1i(personProg.tex, 0); gl.uniform2f(personProg.texel, 0.5 / personTex.w, 0.5 / personTex.h);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
-    drawCards(back, N - back);
+    drawCards(back, M - back);
 
     // keep going while on screen (the idle drift and the videos need frames); stop otherwise
     if (running) raf = requestAnimationFrame(frame);

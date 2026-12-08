@@ -43,6 +43,8 @@ body.is-loaded .orbit__copy > * { opacity: 1; transform: none; }
   .orbit__role, .orbit__hint { display: none; }
   .orbit__copy { right: var(--pad); }
   .orbit__title { font-size: clamp(36px, 10.4vw, 48px); margin: 14px 0 18px; }
+  /* v38: the giant name rises into the space the headline leaves, under him (orbit.js places it) */
+  .orbit__word { top: 0; font-size: 25vw; }
 }
 
 /* ───────── Brand films: app-style window ───────── */

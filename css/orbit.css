@@ -187,7 +187,6 @@ html, body { overflow-x: clip; }
 .strip__track { display: flex; width: max-content; animation: strip-drift var(--dur, 84s) linear infinite; }
 @keyframes strip-drift { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 .strip:not(.is-on) .strip__track { animation-play-state: paused; }
-@media (hover: hover) { .strip:hover .strip__track { animation-play-state: paused; } }
 .strip__card { flex: none; margin-right: clamp(12px, 1.4vw, 20px); padding: 0; height: clamp(380px, 38vw, 540px); aspect-ratio: 9 / 16;
   border-radius: 20px; overflow: hidden; background: #0d0d10; border: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer;
   transition: border-color 0.3s; }

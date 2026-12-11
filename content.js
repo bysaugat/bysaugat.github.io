@@ -153,7 +153,6 @@ window.SITE = {
     "babal-host-v1":          { order: 7,  client: "Babal Host",         title: "Hosting, Explained" },
     "notnorml-video2-main-1": { order: 8,  client: "NotNorml Media",     title: "Turn Clicks into Customers" },
     "insta-v2":               { order: 9,  client: "Colour Grade",       title: "Car Reel, Final Grade" },
-    "ultima-sc-9":            { order: 10, client: "Ultima",             title: "Faster, Every Day" },
     "siddhartha-capital":     { order: 11, client: "Siddhartha Capital", title: "14 Years in Nepal's Capital Market" },
     "yolo-v6":                { order: 12, client: "YOLO",               title: "Ramro, Brand Story" },
     "babal-host-v2-1":        { order: 13, client: "Babal Host",         title: "Website, Email & Domain" },

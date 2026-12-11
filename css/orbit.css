@@ -163,3 +163,60 @@ html, body { overflow-x: clip; }
   .dot { animation: none; }
   .orb { animation: none; }
 }
+
+/* ───────── v40 (2026-12-10): calmer and lighter ─────────
+   Fewer moving parts: no loader, no grain, no drifting background, no 3D scroll tilts, no custom cursor.
+   What still moves does it slowly and on the graphics card (plain CSS transforms). */
+.frame__blob, .hero__fog, .dot, .orb { animation: none !important; will-change: auto; }
+.btn--glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(30, 30, 36, 0.85); }
+[data-fx], [data-fx="split"] > * { will-change: auto; }
+[data-reveal] { transform: translateY(16px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); }
+[data-reveal]:not(.is-in) { filter: none !important; }
+.phone, .portrait.has-depth, .pd { will-change: auto; }
+
+/* "What I do" words: one flat row drifting slowly to the left */
+.curve { perspective: none; height: auto; padding: 6px 0 30px; }
+.curve__track { position: relative; inset: auto; display: flex; width: max-content; transform-style: flat;
+  animation: marquee var(--dur, 60s) linear infinite; }
+.curve .tile { position: relative; flex: none; margin-right: 18px; height: clamp(120px, 11vw, 160px); will-change: auto; }
+
+/* Selected work: every reel on one strip, drifting slowly left → right */
+.strip { position: relative; margin-top: clamp(30px, 4vw, 54px); overflow: hidden; padding: 10px 0 30px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.strip__track { display: flex; width: max-content; animation: strip-drift var(--dur, 84s) linear infinite; }
+@keyframes strip-drift { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.strip:not(.is-on) .strip__track { animation-play-state: paused; }
+@media (hover: hover) { .strip:hover .strip__track { animation-play-state: paused; } }
+.strip__card { flex: none; margin-right: clamp(12px, 1.4vw, 20px); padding: 0; height: clamp(380px, 38vw, 540px); aspect-ratio: 9 / 16;
+  border-radius: 20px; overflow: hidden; background: #0d0d10; border: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer;
+  transition: border-color 0.3s; }
+.strip__card:hover, .strip__card:focus-visible { border-color: rgba(200, 242, 140, 0.6); }
+.strip__card video, .strip__card img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+@media (max-width: 700px) { .strip__card { height: 340px; border-radius: 16px; } .strip { -webkit-mask-image: none; mask-image: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .strip { overflow-x: auto; } .strip__track, .curve__track { animation: none; }
+}
+.has-gl .orbit__canvas { opacity: 0; transition: opacity 0.6s ease; }
+.has-gl .orbit__canvas.is-drawn { opacity: 1; }
+
+/* ── v41: glass buttons (Book a call) look like liquid glass by default; hover blends in a lime gradient ── */
+.btn--glass {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07)), rgba(28, 28, 36, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 10px 30px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  transition: transform 0.4s var(--ease), box-shadow 0.4s, color 0.35s, border-color 0.35s;
+}
+.btn--glass::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(115deg, var(--lime) 0%, var(--lime-2) 45%, #a9dcff 100%);
+  opacity: 0; transition: opacity 0.4s var(--ease);
+}
+.btn--glass:hover { color: #070707; border-color: transparent; transform: translateY(-2px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07)), rgba(28, 28, 36, 0.55);
+  box-shadow: 0 8px 34px rgba(200, 242, 140, 0.32); }
+.btn--glass:hover::before { opacity: 1; }
+.orbit__copy .hero__actions .btn--glass { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 10px 30px rgba(0, 0, 0, 0.35); }
+.orbit__copy .hero__actions .btn--glass:hover { box-shadow: 0 8px 34px rgba(200, 242, 140, 0.32); }

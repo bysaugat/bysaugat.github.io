@@ -1,14 +1,12 @@
-/* Extra effects on top of main.js: manifesto words that light up on scroll,
-   sign-off marquee rows + hand-drawn signature, and the depth portrait (mouse tilt + x-ray reveal). */
+/* Extra effects on top of main.js: manifesto lines that reveal on scroll,
+   sign-off rows that slide with the scroll + the hand-drawn signature. */
 (() => {
   const SITE = window.SITE || {};
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
   const esc = (s = "") => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const finePointer = matchMedia("(pointer: fine)").matches;
 
   const seen = new Map();
   const io = new IntersectionObserver((es) => es.forEach((e) => seen.set(e.target, e.isIntersecting)), { rootMargin: "100px" });
@@ -70,34 +68,23 @@
     once.observe(sign);
   }
 
-  /* ── Depth portrait: turns in 3D as you scroll through the About section (layers move at different depths) ── */
-  const portrait = $(".portrait"), aboutSec = $(".about");
-  const layers = portrait ? $$(".pd", portrait).map((el) => ({ el, z: +el.dataset.z || 0 })) : [];
-  let depthOn = false;
+  /* ── Portrait: a still photo now (the 3D turn was removed to keep the page calm and light) ── */
+  const portrait = $(".portrait");
   if (portrait && SITE.photo) {
     const cut = new Image();
-    cut.onload = () => { portrait.classList.add("has-depth"); depthOn = true; watch(aboutSec || portrait); };
+    cut.onload = () => portrait.classList.add("has-depth");
     cut.src = $(".pd--subject")?.getAttribute("src") || "";
   }
-  let px = 0, py = 0, mx = 0, my = 0, lastPx = 99;
-  if (portrait && finePointer) {
-    portrait.addEventListener("pointermove", (e) => {
-      const b = portrait.getBoundingClientRect();
-      mx = ((e.clientX - b.left) / b.width) * 2 - 1; my = ((e.clientY - b.top) / b.height) * 2 - 1;
-    });
-    portrait.addEventListener("pointerleave", () => { mx = 0; my = 0; });
-  }
 
-  /* ── One loop ── */
-  let lastOn = -1;
-  const t0 = performance.now();
-  function frame(now) {
-    const vh = innerHeight, t = (now - t0) / 1000;
+  /* ── Scroll-linked parts: run only when the page scrolls, only for what is on screen ── */
+  let ticking = false;
+  function update() {
+    ticking = false;
+    const vh = innerHeight;
 
     if (seen.get(man) && manLines.length) {
       const b = man.getBoundingClientRect();
-      // the reveal starts while the section is still coming up the screen (top at 45% of the screen),
-      // not only once it has pinned, so the words answer the scroll sooner
+      // the reveal starts while the section is still coming up the screen (top at 45% of the screen)
       const lead = vh * 0.45;
       const p = clamp((lead - b.top) / Math.max(1, b.height - vh + lead));
       const L = manLines.length;
@@ -109,30 +96,18 @@
         ln.inner.style.clipPath = `inset(-0.2em ${((1 - q) * 100).toFixed(2)}% -0.2em 0)`;
         ln.block.style.transform = `scaleX(${(1 - q).toFixed(4)})`;
       });
-      manText.style.transform = `translateY(${((0.5 - p) * 22).toFixed(2)}vh)`;
     }
 
     if (seen.get(sign) && rows.length) {
       const b = sign.getBoundingClientRect();
       const c = clamp((vh - b.top) / (vh + b.height)); // 0 entering → 1 leaving
-      const drift = reduced ? 0 : t * 1.2;
-      rows[0].parentElement.style.transform = `translateX(${(-12 - c * 28 - drift % 30).toFixed(2)}vw)`;
-      rows[1].parentElement.style.transform = `translateX(${(-58 + c * 28 + drift % 30).toFixed(2)}vw)`;
+      rows[0].parentElement.style.transform = `translateX(${(-12 - c * 28).toFixed(2)}vw)`;
+      rows[1].parentElement.style.transform = `translateX(${(-58 + c * 28).toFixed(2)}vw)`;
     }
-
-    if (depthOn && seen.get(aboutSec || portrait)) {
-      // the photo sticks while you scroll the About section, so use the section's progress (-1 → 1)
-      const b = (aboutSec || portrait).getBoundingClientRect();
-      const c = clamp((vh - b.top) / (vh + b.height)) * 2 - 1;
-      const tx = (reduced ? 0 : c) + mx * 0.25, ty = (reduced ? 0 : -c * 0.6) + my * 0.2;
-      px = lerp(px, tx, 0.1); py = lerp(py, ty, 0.1);
-      if (Math.abs(px - lastPx) > 0.0008 || Math.abs(py) > 0.0008) {
-        lastPx = px;
-        portrait.style.transform = `rotateY(${(px * 18).toFixed(2)}deg) rotateX(${(-py * 10).toFixed(2)}deg)`;
-        for (const { el, z } of layers) el.style.transform = `translateZ(${z}px) translate(${(px * z * -0.3).toFixed(1)}px, ${(py * z * -0.2).toFixed(1)}px)`;
-      }
-    }
-    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  addEventListener("scroll", request, { passive: true });
+  addEventListener("resize", request);
+  io.takeRecords();
+  setTimeout(request, 300);
 })();

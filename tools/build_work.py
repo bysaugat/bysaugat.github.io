@@ -5,7 +5,8 @@ Name files like:  01 Client - Project title.mp4
   - the number sets the order (optional)
   - "Client - Title" become the card labels
   - add a .txt with the same name for a one-line description (optional).
-    A line like "start: 0" in that .txt makes the preview loop start at that second.
+    A line like "start: 0" in that .txt makes the preview loop start at that second,
+    and "length: 8" makes the preview loop that many seconds long (default 6).
 
 Videos are compressed so the site loads fast and fits on GitHub (100 MB/file limit).
 """
@@ -95,7 +96,7 @@ def best_moment(src, dur):
     return max(0.0, min(best - 1, dur - 7))
 
 
-def build_video(src, slug, start_at=None, note=None):
+def build_video(src, slug, start_at=None, note=None, length=6.0):
     w, h, dur = probe(src)
     full, loop, poster = OUT / f"{slug}.mp4", OUT / f"{slug}-loop.mp4", OUT / f"{slug}.jpg"
     # wide videos are shown big (the featured player), so they keep full HD; vertical reels are 720 x 1280
@@ -114,20 +115,21 @@ def build_video(src, slug, start_at=None, note=None):
     newer_note = lambda out: note is not None and note.exists() and out.exists() and out.stat().st_mtime < note.stat().st_mtime
     loop_stale, poster_stale = stale(loop, src) or newer_note(loop), stale(poster, src) or newer_note(poster)
     if start_at is not None:
-        start = min(start_at, max(0.0, dur - 6))
+        start = min(start_at, max(0.0, dur - length))
     else:
         start = best_moment(src, dur) if loop_stale or poster_stale else 0
     if loop_stale:
         print(f"  preview loop {src.name}")
         small = scale.replace(long_side, "720")
-        run(["-ss", f"{start:.2f}", "-t", "6", "-i", str(src), "-vf", small + fps_filter(src), "-an", "-c:v", "libx264",
+        run(["-ss", f"{start:.2f}", "-t", f"{length:g}", "-i", str(src), "-vf", small + fps_filter(src), "-an", "-c:v", "libx264",
              "-preset", "slow", "-crf", "22", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(loop)])
     if poster_stale:
         run(["-ss", f"{start + 0.3:.2f}", "-i", str(src), "-frames:v", "1",
              "-vf", scale.replace(long_side, "900"), "-q:v", "3", str(poster)])
+    # "?v=" + file time: a re-cut loop or poster gets a new address, so browsers never show the old cached one
+    ver = lambda f: f"assets/work/{f.name}?v={int(f.stat().st_mtime)}"
     return {"type": "video", "w": w, "h": h, "duration": round(dur, 1),
-            "src": f"assets/work/{full.name}", "loop": f"assets/work/{loop.name}",
-            "poster": f"assets/work/{poster.name}"}, {full.name, loop.name, poster.name}
+            "src": ver(full), "loop": ver(loop), "poster": ver(poster)}, {full.name, loop.name, poster.name}
 
 
 def build_image(src, slug):
@@ -160,9 +162,11 @@ def main():
         note = src.with_suffix(".txt")
         lines = note.read_text().splitlines() if note.exists() else []
         starts = [l.split(":", 1)[1] for l in lines if l.lower().startswith("start:")]
-        desc = "\n".join(l for l in lines if not l.lower().startswith("start:")).strip()
+        lengths = [l.split(":", 1)[1] for l in lines if l.lower().startswith("length:")]
+        desc = "\n".join(l for l in lines if not l.lower().startswith(("start:", "length:"))).strip()
         if src.suffix.lower() in VIDEO:
-            item, names = build_video(src, slug, float(starts[0]) if starts else None, note)
+            item, names = build_video(src, slug, float(starts[0]) if starts else None, note,
+                                      float(lengths[0]) if lengths else 6.0)
         else:
             item, names = build_image(src, slug)
         item.update({"order": order, "slug": slug, "client": client, "title": title, "description": desc})

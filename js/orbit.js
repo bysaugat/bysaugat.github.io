@@ -200,7 +200,7 @@
     g.py = navB - g.top + Math.max(0, room - (g.bottom - g.top)) / 2;  // his centre, in stage px
     g.cy += g.py; g.groupBottom = g.py + g.bottom;
     spaceEvenly(g);
-    const wh = word.offsetHeight || W * 0.2;              // the giant name fills the space the headline leaves
+    const wh = (word && word.offsetHeight) || W * 0.2;              // the giant name fills the space the headline leaves
     g.wordTop = clamp((g.groupBottom + H) / 2 - wh * 0.55, g.groupBottom - wh * 0.1, H - wh - 12);
     return g;
   }
@@ -333,8 +333,8 @@
     const p = progress;
     const open = smooth(0.5, 1, p);           // the ring widens near the end
     const name = small ? smooth(0.12, 0.5, p) : smooth(0.06, 0.5, p); // the giant name rises (phones: as the headline leaves)
-    word.style.opacity = name.toFixed(3);
-    word.style.transform = small && G
+    if (word) word.style.opacity = name.toFixed(3);
+    if (word) word.style.transform = small && G
       ? `translate(-50%, ${(G.wordTop + (1 - name) * 26).toFixed(1)}px) scale(${(0.94 + name * 0.06).toFixed(4)})` // phones: under the group
       : `translate(-50%, ${(-30 - name * 28).toFixed(2)}%) scale(${(0.92 + name * 0.08).toFixed(4)})`;
     const out = smooth(0, 0.22, p);
@@ -388,6 +388,7 @@
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
     drawCards(back, M - back);
+    if (personTex.ready && atlasTex.ready && !canvas.classList.contains("is-drawn")) canvas.classList.add("is-drawn"); // fade in once both pictures are there
 
     // keep going while on screen (the idle drift and the videos need frames); stop otherwise
     if (running) raf = requestAnimationFrame(frame);

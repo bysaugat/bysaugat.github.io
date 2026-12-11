@@ -10,18 +10,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Mrs+Saint+Delafield&family=Inter:wght@400;500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=39">
-  <link rel="stylesheet" href="css/fx.css?v=39">
-  <link rel="stylesheet" href="css/orbit.css?v=39">
+  <!-- the hero's first pictures, fetched before anything else so the opening screen fills in fast -->
+  <link rel="preload" as="image" href="assets/hero/floating-me-alpha.jpg">
+  <link rel="preload" as="image" href="assets/hero/orbit-atlas.jpg">
+  <link rel="stylesheet" href="css/style.css?v=41">
+  <link rel="stylesheet" href="css/fx.css?v=41">
+  <link rel="stylesheet" href="css/orbit.css?v=41">
 </head>
-<body class="is-loading">
-
-  <!-- Loader -->
-  <div class="loader" aria-hidden="true">
-    <div class="loader__name"><span data-site="name"></span><i>.</i></div>
-    <div class="loader__count"><span class="loader__num">0</span>%</div>
-    <div class="loader__bar"><span></span></div>
-  </div>
+<body class="is-loaded">
 
   <!-- Gradient frame behind everything (AXIS-style) -->
   <div class="frame" aria-hidden="true">
@@ -29,7 +25,6 @@
     <span class="frame__blob frame__blob--lime"></span>
     <span class="frame__blob frame__blob--deep"></span>
   </div>
-  <div class="grain" aria-hidden="true"></div>
 
   <!-- Floating pill nav -->
   <header class="nav">
@@ -53,7 +48,6 @@
     <section class="orbit" data-assets="assets/hero/" aria-label="Saugat, video editor and motion designer">
       <div class="orbit__stick">
         <div class="orbit__glow" aria-hidden="true"></div>
-        <p class="orbit__word" aria-hidden="true" data-site="name"></p>
         <div class="orbit__stage">
           <canvas class="orbit__canvas" aria-hidden="true"></canvas>
           <!-- shown only when WebGL is not available -->
@@ -62,15 +56,12 @@
           </video>
         </div>
         <div class="orbit__copy">
-          <p class="pill-tag"><span class="dot"></span><span data-site="available"></span></p>
           <h1 class="orbit__title"><span data-hero="lineOne"></span><br><em class="accent" data-hero="accent"></em> <span data-hero="lineTwo"></span></h1>
           <div class="hero__actions">
             <a class="btn btn--lime" href="#work">See my work <svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
             <a class="btn btn--glass" href="#contact">Book a call</a>
           </div>
         </div>
-        <p class="orbit__role"><span data-site="role"></span> · <span data-site="location"></span></p>
-        <a class="orbit__hint" href="#featured" aria-label="Scroll down"><span>Scroll</span><i></i></a>
       </div>
     </section>
 
@@ -110,33 +101,24 @@
     <section class="feature" id="featured" aria-label="Brand films">
       <div class="feature__glow" aria-hidden="true"></div>
       <div class="feature__head">
-        <p class="feature__kicker"><span class="dot"></span>Brand films</p>
         <h2 class="feature__title">Longer stories, <em>same punch</em></h2>
         <div class="feature__tabs" role="tablist" aria-label="Choose a film"></div>
       </div>
       <div class="feature__window" data-fx="rise">
-        <div class="feature__bar" aria-hidden="true"><i></i><i></i><i></i><span class="feature__url"></span></div>
+        <div class="feature__bar" aria-hidden="true"><i></i><i></i><i></i></div>
         <button class="feature__player" type="button" data-cursor="Play" aria-label="Play this film with sound">
           <video muted loop playsinline preload="none"></video>
           <span class="feature__play"><svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" class="fill"/></svg>Watch with sound</span>
         </button>
       </div>
-      <p class="feature__meta"><em class="feature__client"></em><span class="feature__name"></span><span class="feature__len"></span></p>
+      <p class="feature__meta"><em class="feature__client"></em><span class="feature__name"></span></p>
     </section>
 
     <!-- WORK COVERFLOW (Captions-style "Features") -->
     <section class="work" id="work">
       <h2 class="big-title" data-fx="split"><em class="script">Selected</em> <span>work</span></h2>
-      <p class="work__hint" data-reveal>Drag, swipe or use the arrows. Click a video to watch with sound.</p>
-      <div class="flow" data-fx="tilt">
-        <div class="flow__stage"></div>
-        <button class="flow__arrow flow__arrow--prev" aria-label="Previous project"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg></button>
-        <button class="flow__arrow flow__arrow--next" aria-label="Next project"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
-      </div>
-      <div class="flow__info">
-        <span class="flow__count"><b class="flow__index">01</b> / <span class="flow__total">01</span></span>
-        <div class="flow__text"><p class="flow__client"></p><h3 class="flow__title"></h3></div>
-        <button class="btn btn--glass btn--sm flow__play">Watch <svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" class="fill"/></svg></button>
+      <div class="strip" aria-label="Reels. Click one to watch with sound.">
+        <div class="strip__track"></div>
       </div>
     </section>
 
@@ -234,13 +216,11 @@
     <div class="lightbox__caption"></div>
   </div>
 
-  <div class="cursor" aria-hidden="true"><span class="cursor__label">Play</span></div>
-
-  <script src="content.js?v=39"></script>
-  <script src="works.js?v=39"></script>
-  <script src="js/sections.js?v=39"></script>
-  <script src="js/main.js?v=39"></script>
-  <script src="js/fx.js?v=39"></script>
-  <script src="js/orbit.js?v=39"></script>
+    <script src="content.js?v=41"></script>
+  <script src="works.js?v=41"></script>
+  <script src="js/sections.js?v=41"></script>
+  <script src="js/main.js?v=41"></script>
+  <script src="js/fx.js?v=41"></script>
+  <script src="js/orbit.js?v=41"></script>
 </body>
 </html>

@@ -1,0 +1,59 @@
+{
+ "ring": {
+  "file": "assets/atlas/ring.mp4",
+  "cols": 4,
+  "rows": 4,
+  "slugs": [
+   "yolo-bfcm-2",
+   "yolo-v6",
+   "babal-host-v1",
+   "yolo-bfcm",
+   "leroy-part-1",
+   "notnorml-professional-video-1",
+   "cinematographer",
+   "leroy-part-2",
+   "nest-nepal-v2-1",
+   "e-sewa",
+   "ultima-cine-3",
+   "insta-edit",
+   "yolo-v2-1",
+   "ultima-cine-1",
+   "notnorml-video2-main-1",
+   "insta-v2"
+  ]
+ },
+ "mosaic": {
+  "file": "assets/atlas/mosaic.mp4",
+  "cols": 4,
+  "rows": 3,
+  "slugs": [
+   "yolo-bfcm-2",
+   "yolo-v6",
+   "babal-host-v1",
+   "yolo-bfcm",
+   "leroy-part-1",
+   "notnorml-professional-video-1",
+   "cinematographer",
+   "leroy-part-2",
+   "nest-nepal-v2-1",
+   "e-sewa",
+   "ultima-cine-3",
+   "insta-edit"
+  ]
+ },
+ "mosaicSm": {
+  "file": "assets/atlas/mosaic-sm.mp4",
+  "cols": 4,
+  "rows": 2,
+  "slugs": [
+   "yolo-bfcm-2",
+   "yolo-v6",
+   "babal-host-v1",
+   "yolo-bfcm",
+   "leroy-part-1",
+   "notnorml-professional-video-1",
+   "cinematographer",
+   "leroy-part-2"
+  ]
+ }
+}

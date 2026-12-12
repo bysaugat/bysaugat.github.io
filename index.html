@@ -9,11 +9,12 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/v46.css?v=46">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/v47.css?v=47">
 </head>
 <body>
-  <!-- v46 (2026-12-12). One idea from each reference, all on one 8-column grid (the lines you see ARE the layout grid):
+  <!-- v47 (2026-12-12): Elliot ring is the first page, NK turning slash, Griflan lens wall in WebGL, AUGE liquid rows.
+       v46: one idea from each reference, all on one 8-column grid (the lines you see ARE the layout grid):
        Neurotrace: paper + grid, % intro, phone hero with notes on marker lines, typing wordmark, sticky process stage.
        NK Studio: white → black, glowing statement, film that grows to full screen, two-tone headings, logo row.
        Elliot Eriksson: ring of reels around the title, case tiles with tags, all-work index.
@@ -53,7 +54,23 @@
 
   <main id="top">
 
-    <!-- 1 HERO (Neurotrace) -->
+    <!-- 1 OPENING (Elliot): a ring of reels, all playing, turning around who I am -->
+    <section class="opening">
+      <div class="opening__stick grid-bg grid-bg--light">
+        <div class="opening__ring" aria-hidden="true"></div>
+        <div class="opening__center">
+          <span class="idx">Video editor &amp; motion designer</span>
+          <h1 class="opening__title" aria-label="I'm Saugat, a Nepal-based editor cutting reels, ads and motion graphics that move people.">
+            <span class="sline" data-text="I'm Saugat, a Nepal-based editor"></span>
+            <span class="sline" data-text="cutting reels, ads and motion"></span>
+            <span class="sline" data-text="graphics that move people."></span>
+          </h1>
+        </div>
+        <p class="opening__meta mono"><span>Currently in <u data-site="location"></u> · <span class="clock">--:--</span></span><span>Scroll ↓</span></p>
+      </div>
+    </section>
+
+    <!-- 2 ME (Neurotrace): the phone plays my reels, notes type in, the name types in -->
     <section class="hero">
       <div class="hero__stick grid-bg">
         <svg class="rings hero__rings" viewBox="-500 -500 1000 1000" aria-hidden="true">
@@ -68,15 +85,23 @@
           <i class="phone__island"></i>
           <div class="phone__steps" aria-hidden="true"></div>
         </div>
-        <h1 class="word" aria-label="Saugat, video editor and motion designer"><span class="word__in" data-word="SAUGAT"></span></h1>
+        <p class="word" aria-hidden="true"><span class="word__in" data-word="SAUGAT"></span></p>
       </div>
     </section>
 
-    <!-- 2 FILM (NK) -->
+    <!-- 3 FILM (NK): paper turns black, the headline rises with a turning glass slash, then the film fills the screen -->
     <section class="film" id="film">
-      <div class="film__stick grid-bg grid-bg--dark">
-        <h2 class="film__title"><span data-hero="lineOne"></span> <span class="blue-i" data-hero="accent"></span> <span data-hero="lineTwo"></span></h2>
+      <div class="film__stick">
+        <div class="film__floor" aria-hidden="true"></div>
+        <div class="film__head">
+        <h2 class="film__title">
+          <span class="wrd"><span data-hero="lineOne"></span></span>
+          <span class="slash" aria-hidden="true"><i></i></span>
+          <span class="wrd"><span class="film__move" data-hero="accent"></span></span>
+          <span class="wrd"><span data-hero="lineTwo"></span></span>
+        </h2>
         <p class="film__text mono" data-hero="text"></p>
+        </div>
         <div class="film__box">
           <button class="film__player" type="button" aria-label="Play the film with sound">
             <video muted loop playsinline preload="none"></video>
@@ -87,19 +112,13 @@
       </div>
     </section>
 
-    <!-- 3 RING (Elliot) → MOSAIC (Griflan) → INDEX (Elliot + AUGE) -->
-    <section class="reels" id="work">
-      <div class="reels__stick grid-bg grid-bg--dark">
-        <div class="reels__orbit" aria-hidden="true"></div>
-        <div class="reels__center">
-          <span class="idx idx--blue">Work</span>
-          <h2 class="h2"><span class="scramble" data-text="Selected work.">Selected work.</span><br><span class="grey">What I cut lately.</span></h2>
-          <p class="mono reels__count"></p>
-        </div>
-      </div>
-    </section>
-
-    <section class="mosaic grid-bg grid-bg--dark">
+    <!-- 4 SELECTED WORK (Griflan): a wall of reels, all playing, bent by a lens while you scroll -->
+    <section class="mosaic grid-bg grid-bg--dark" id="work">
+      <div class="lens-wrap" aria-hidden="true"><canvas class="lens"></canvas></div>
+      <header class="g8 sec-head">
+        <h2 class="h2 sec-head__title"><span class="scramble" data-text="Selected work.">Selected work.</span> <span class="grey">What I cut lately.</span></h2>
+        <p class="mono sec-head__side mosaic__count"></p>
+      </header>
       <div class="g8 mosaic__grid"></div>
     </section>
 
@@ -209,8 +228,9 @@
     <p class="lightbox__cap mono"></p>
   </div>
 
-  <script src="content.js?v=46"></script>
-  <script src="works.js?v=46"></script>
-  <script src="js/v46.js?v=46"></script>
+  <script src="content.js?v=47"></script>
+  <script src="works.js?v=47"></script>
+  <script src="assets/atlas/atlas.js?v=47"></script>
+  <script src="js/v47.js?v=47"></script>
 </body>
 </html>

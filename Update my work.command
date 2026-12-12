@@ -4,6 +4,8 @@ cd "$(dirname "$0")"
 echo "Updating your work…"
 echo
 /usr/bin/env python3 tools/build_work.py
+# pack the reel loops into the atlas videos the ring and the work wall play from
+/usr/bin/env python3 tools/build_atlas.py
 # refresh the folder you drag into GitHub (everything except your big originals)
 rsync -a --delete --exclude "best work" --exclude "upload to github" --exclude "concepts" --exclude "backups" --exclude ".*" --exclude "__pycache__" ./ "upload to github/"
 echo

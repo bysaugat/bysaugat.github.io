@@ -78,8 +78,6 @@ window.SITE = {
 
   // Questions people ask before booking. ✏️ check every answer, especially times, revisions and price.
   faq: [
-    { q: "What do I need to send?",
-      a: "Your raw footage (a Drive or Blip link is fine), the script or the main points, your logo and brand colours, and one or two videos whose style you like. No script yet? Tell me the goal and I'll suggest the structure." },
     { q: "How long does an edit take?",
       a: "Most edits are ready in 5–6 hours. Longer pieces like VSLs and brand films can take a little more, depending on length. Need it sooner? Just ask." },
     { q: "How many revisions do I get?",

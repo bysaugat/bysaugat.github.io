@@ -120,9 +120,9 @@
     li.setAttribute("data-reveal", ""); xp.append(li);
   });
   $(".tools").innerHTML = (SITE.tools || []).map((t) => `<span>${esc(t)}</span>`).join("");
-  const portrait = $(".portrait");
-  if (SITE.photo) { const img = new Image(); img.src = SITE.photo; img.alt = SITE.fullName || ""; portrait.prepend(img); $(".portrait__initial").remove(); $(".orb--c")?.remove(); }
-  else $(".portrait__initial").textContent = (SITE.name || "S")[0];
+  const portrait = $(".portrait");   // About no longer has a portrait (2026-12-12); kept safe if it comes back
+  if (portrait && SITE.photo) { const img = new Image(); img.src = SITE.photo; img.alt = SITE.fullName || ""; portrait.prepend(img); $(".portrait__initial")?.remove(); $(".orb--c")?.remove(); }
+  else if (portrait) $(".portrait__initial").textContent = (SITE.name || "S")[0];
 
   /* ── CTA links + form ── */
   const links = [];
@@ -215,16 +215,31 @@
   } else {
     strip.innerHTML = '<p class="work__hint">Add videos to the "best work" folder and run "Update my work" to fill this section.</p>';
   }
-  // only the reels actually on screen load and play; the rest stay as still posters
+  // Reels drift in from the left edge. Loading only when a card was 120 px away left the edge cards black (the
+  // still and the clip both arrived late, 2026-12-12). Now: every card's still image is set as soon as the strip
+  // is near (small JPGs, the same few files repeat), a clip starts downloading half a screen before its card
+  // comes in, and plays just before it shows; cards that leave only pause (they keep their loaded clip).
+  const cardNear = new IntersectionObserver((es) => es.forEach((e) => {
+    const v = $("video", e.target);
+    if (v && e.isIntersecting && v.dataset.src && !v.src) { v.preload = "auto"; load(v); }
+  }), { root: strip, rootMargin: "0px 60%" });   // root = the strip: it clips its cards, so the page could never see them early
   const cardObs = new IntersectionObserver((es) => es.forEach((e) => {
     const v = $("video", e.target);
     if (!v) return;
-    if (e.isIntersecting) {
-      if (v.dataset.poster) { v.poster = v.dataset.poster; delete v.dataset.poster; }
-      if (!document.hidden && lb.hidden) play(v);
-    } else v.pause();
-  }), { rootMargin: "0px 120px" });
-  const stripOn = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { if (!document.hidden && lb.hidden) play(v); }
+    else v.pause();
+  }), { root: strip, rootMargin: "0px 160px" });
+  const stripNear = new IntersectionObserver((es) => es.forEach((e) => {   // a screen away: stills + early loading
+    stripCards.forEach((c) => {
+      const v = $("video", c);
+      if (e.isIntersecting) {
+        if (v?.dataset.poster) { v.poster = v.dataset.poster; delete v.dataset.poster; }
+        cardNear.observe(c);
+      } else cardNear.unobserve(c);
+    });
+  }), { rootMargin: "900px 0px" });
+  stripNear.observe(strip);
+  const stripOn = new IntersectionObserver((es) => es.forEach((e) => {   // on screen: drift and play
     strip.classList.toggle("is-on", e.isIntersecting);
     stripCards.forEach((c) => {
       if (e.isIntersecting) cardObs.observe(c);
@@ -252,7 +267,7 @@
   [$(".feature__player"), $(".cta__visual"), curve, scrub, bento].forEach((n) => n && vis.observe(n));
   document.addEventListener("visibilitychange", () => $$("video").forEach((v) => {
     if (document.hidden) v.pause();
-    else if (!v.dataset.still && (v.closest(".lightbox") || inView.get(v.closest(".feature__player, .cta__visual")) || (strip.classList.contains("is-on") && v.closest(".strip__card")) || (bentoOn && v.closest(".bento__card.is-active")))) play(v);
+    else if (!v.dataset.still && (v.closest(".lightbox") || inView.get(v.closest(".feature__player, .cta__visual")) || (strip.classList.contains("is-on") && v.closest(".strip__card") && v.src) || (bentoOn && v.closest(".bento__card.is-active")))) play(v);
   }));
 
   /* ── Reveal on scroll + count-up ── */

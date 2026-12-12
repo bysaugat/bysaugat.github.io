@@ -26,6 +26,8 @@
   };
   const N = ASSETS.cols * ASSETS.rows;
 
+  const geo = { cx: 0, cy: 0, persp: 1, R: 1, RZ: 1, cw: 1, ch: 1 }; // shared per-frame geometry (desktopCards / phoneCards)
+  const ROLL = 0.35; // desktop ring's diagonal (v44): about 20°, left side up
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -158,13 +160,14 @@
     secTop = section.getBoundingClientRect().top + window.scrollY;
     secRange = Math.max(1, section.offsetHeight - H);
     sidesSet = false; // re-decide which side of his face each card passes on (new screen size)
-    if (small) G = fitPhone();
+    G = small ? fitPhone() : desktopGeom();
     kick();
   }
 
   // per-card layout: where it sits on the ring and how high (fixed, so the ring keeps its shape)
   // phones: 7 of the 12 clips, so the small ring isn't a pile of overlapping cards
-  const LIST = small ? [0, 2, 3, 5, 7, 8, 10] : Array.from({ length: N }, (_, i) => i);
+  // desktop (v44): 10 clips on one path, so the single ellipse isn't crowded
+  const LIST = small ? [0, 2, 3, 5, 7, 8, 10] : [0, 1, 2, 3, 4, 5, 7, 8, 9, 10];
   const M = LIST.length;
   const cards = LIST.map((i, j) => ({
     i,
@@ -214,7 +217,8 @@
     const pts = [];
     for (let i = 0; i <= n; i++) {
       const th = (i / n) * Math.PI * 2, s = Math.sin(th), co = Math.cos(th), k = persp / (persp - co * RZ);
-      pts.push([s * g.R * k, co * g.T * k, g.cw * k * Math.abs(Math.cos(s * 0.45)), g.ch * k]);
+      const cr = Math.cos(g.roll || 0), sr = Math.sin(g.roll || 0), x = s * g.R, y = co * g.T;
+      pts.push([(x * cr - y * sr) * k, (x * sr + y * cr) * k, g.cw * k * Math.abs(Math.cos(s * 0.45)), g.ch * k]);
     }
     const steps = (gap) => { const out = [0];
       for (let i = 1; i <= n; i++) { const a = pts[i - 1], b = pts[i];
@@ -253,52 +257,94 @@
   }
 
   // shared per-frame geometry, written by desktopCards / phoneCards
-  const geo = { cx: 0, cy: 0, persp: 1, R: 1, RZ: 1, cw: 1, ch: 1 };
   function setPerson(px, py, ph, pS) {
     const pw = ph * 9 / 16, phw = pw * pS / 2, phh = ph * pS / 2;
     quad(personData, 0, [[px - phw, py - phh], [px + phw, py - phh], [px + phw, py + phh], [px - phw, py + phh]], [0, 0, 1, 1], [0, 1, pw, ph]);
   }
 
-  // laptops and desktops (v36, approved): a wide ring, cards bend once over or under his face
-  function desktopCards(angle, open) {
-    const cx = W / 2, cy = H * 0.52;
-    const persp = Math.max(W, H) * 1.5;
-    const R = Math.min(W * 0.34, H * 0.66) * (1 + open * 0.75);
-    const RZ = R * 0.85;
-    const cw = clamp(W * 0.082, 92, 176);
-    const ch = cw * 16 / 9;
-    const spread = H * 0.6;
-    Object.assign(geo, { cx, cy, persp, R, RZ, cw, ch });
-
-    // him: the colour + matte video, centred
-    const ph = H * 0.97, pS = 1 - open * 0.1;
-    const py = H * 0.5, phh = ph * pS / 2;
-    setPerson(cx, py, ph, pS);
-
-    // His face + headphones sit at 20-42 % down the cut-out (measured from the matte). Every card's orbit is
-    // bent once, as part of its path: as it comes round to the front it glides over or under his face along a
-    // smooth curve (like a tilted ring) and is back on its own height by the sides. Nothing reacts or jumps.
-    const k0 = persp / (persp - RZ);                       // perspective scale right in front
-    const faceT = (py - phh + ph * pS * 0.20 - cy) / k0;     // face top / bottom, in ring units
-    const faceB = (py - phh + ph * pS * 0.42 - cy) / k0;
-    const gap = 26 / k0, hh0 = ch / 2;
-    if (!sidesSet) {                                       // which side each card passes on: fixed, never flips
-      const faceMid = (faceT + faceB) / 2;
-      for (const c of cards) c.over = c.h * spread + H * 0.04 < faceMid;
-      sidesSet = true;
+  /* Laptops and desktops (v44, 2026-12-12, Saugat: "the first page looks bad, the text and the carousel overlap;
+     make it rotate on one path, an ellipse, diagonal"). Before, every card had its own height and bent over or
+     under his face, so the cards wandered all over the screen and crossed the headline. Now every card rides ONE
+     ellipse: tilted like the phone ring (front runs low, over his laptop and legs, the back runs high behind his
+     head) and turned diagonally, high on the left and low on the right, so it stays clear of the headline in the
+     bottom-left corner. Cards are evenly spaced along the ellipse as it looks on screen (spaceEvenly). */
+  function desktopGeom() {
+    const P = Object.assign({ roll: ROLL, rk: 0.35, rh: 0.9, tk: 0.6, cwk: 0.072, cyk: -0.03, cxk: 0.58 }, window.__orbitP || {}); // __orbitP: test overrides
+    const cw = clamp(Math.min(W * P.cwk, H * 0.12), 80, 150), ch = cw * 16 / 9;
+    const R = Math.min(W * P.rk, H * P.rh);
+    const T = ch * P.tk;                                      // tilt: front lower, back higher
+    const persp = Math.max(W, H) * 1.5, k0 = persp / (persp - R * 0.85);
+    const ph = H * 0.97;
+    const chin = H * 0.5 - ph / 2 + ph * 0.42;                 // face + headphones: 20–42 % down the cut-out
+    const cy = Math.max(H * 0.5, chin + 18 + (ch / 2 - T * 0.55) * k0) + P.cyk * H; // front cards clear the chin
+    const g = { cw, ch, R, T, roll: P.roll, cy, ph, cx: W * P.cxk };
+    spaceEvenly(g);
+    // Short, wide windows: if any card would touch the headline block (bottom left), move the group a little
+    // further right until none does. Checked once per screen size over a whole turn of the ring, never per frame.
+    if (copy) {
+      const sr = stage.getBoundingClientRect(), cr = copy.getBoundingClientRect();
+      const box = [cr.left - sr.left - 14, cr.top - sr.top - 14, cr.right - sr.left + 14, cr.bottom - sr.top + 14];
+      const keep = G; G = g;
+      for (let k = 0; k < 24; k++) {
+        let hit = false, edge = false;
+        for (let i = 0; i < 120 && !hit && !edge; i++) {
+          desktopCards((i / 120) * Math.PI * 2, 0);
+          for (const c of cards) {
+            const q = geo.persp / (geo.persp - c.z), hw = geo.cw / 2 * q, hh = geo.ch / 2 * q, x = geo.cx + c.x * q, y = geo.cy + c.y * q;
+            if (x - hw < box[2] && x + hw > box[0] && y - hh < box[3] && y + hh > box[1]) { hit = true; break; }
+            if (x + hw > W - 28) { edge = true; break; }
+          }
+        }
+        if (!hit && !edge) break;
+        if (edge) { g.R *= 0.96; spaceEvenly(g); }           // too wide for the screen: a slightly smaller ring
+        else g.cx += W * 0.01;                                 // touches the headline: a little further right
+      }
+      G = keep;
     }
+    return g;
+  }
+  function desktopCards(angle, open) {
+    const cx = G.cx, cy = G.cy;
+    const persp = Math.max(W, H) * 1.5;
+    const R = G.R * (1 + open * 0.35), RZ = R * 0.85;       // opens a little near the end (the headline is gone by then)
+    Object.assign(geo, { cx, cy, persp, R, RZ, cw: G.cw, ch: G.ch });
+    setPerson(cx, H * 0.5, G.ph, 1 - open * 0.08);
+    const cr = Math.cos(G.roll), sr = Math.sin(G.roll);
     for (const c of cards) {
-      const th = angle + c.phase;
+      const th = ringAngle((angle + c.phase) / (Math.PI * 2)); // evenly spaced on screen, not by angle
       const s = Math.sin(th), co = Math.cos(th);
-      const front = c.h * spread + H * 0.04;                 // its height when it is right in front of him
-      const bend = c.over ? Math.min(0, faceT - gap - hh0 - front) : Math.max(0, faceB + gap + hh0 - front);
-      c.x = s * R; c.z = co * RZ;
-      const w = co <= 0 ? 0 : Math.pow(co, 1.5);
-      c.y = c.h * spread + co * H * 0.04 + bend * w;
-      c.yaw = -s * 0.5 + c.tilt * 0.2;   // a little turn so the ring reads as 3D
+      const x = s * R, y = co * G.T;
+      c.x = x * cr - y * sr; c.y = x * sr + y * cr; c.z = co * RZ;
+      c.yaw = -s * 0.45;                                       // a little turn so the ring reads as 3D; never rolled
       c.speed = Math.abs(spinVel + (reduced ? 0 : 0.16)) * R * Math.abs(co);
     }
   }
+
+  /* test helper (console): window.__orbitCheck() runs every ring position at this screen size and returns the
+     worst overlap, in px, of front cards with his face and of any card with the headline block and the menu pill */
+  window.__orbitCheck = () => {
+    G = small ? fitPhone() : desktopGeom();
+    const stageR = stage.getBoundingClientRect();
+    const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return [r.left - stageR.left, r.top - stageR.top, r.right - stageR.left, r.bottom - stageR.top]; };
+    const copyBox = box(copy), navBox = box(document.querySelector(".nav__pill, .nav .pill, .nav"));
+    const ph = G.ph, pcx = small ? W / 2 : G.cx, fx0 = pcx - ph * 9 / 16 * 0.2, fx1 = pcx + ph * 9 / 16 * 0.2;
+    const pcy = small ? G.py : H * 0.5, face = [fx0, pcy - ph / 2 + ph * 0.18, fx1, pcy - ph / 2 + ph * 0.42];
+    const ov = (a, b) => (!a || !b) ? 0 : Math.max(0, Math.min(Math.min(a[2], b[2]) - Math.max(a[0], b[0]), Math.min(a[3], b[3]) - Math.max(a[1], b[1])));
+    let worst = { face: 0, copy: 0, nav: 0, minX: 1e9, maxX: -1e9, minY: 1e9, maxY: -1e9, minGap: 1e9 };
+    for (let i = 0; i < 360; i++) {
+      const ang = (i / 360) * Math.PI * 2;
+      if (small) phoneCards(ang, 0); else desktopCards(ang, 0);
+      const rects = cards.map((c) => { const k = geo.persp / (geo.persp - c.z), hw = geo.cw / 2 * k * Math.abs(Math.cos(c.yaw)), hh = geo.ch / 2 * k;
+        const x = geo.cx + c.x * k, y = geo.cy + c.y * k; return { r: [x - hw, y - hh, x + hw, y + hh], z: c.z }; });
+      for (const { r, z } of rects) {
+        if (z > 0) worst.face = Math.max(worst.face, ov(r, face));
+        worst.copy = Math.max(worst.copy, ov(r, copyBox)); worst.nav = Math.max(worst.nav, ov(r, navBox));
+        worst.minX = Math.min(worst.minX, r[0]); worst.maxX = Math.max(worst.maxX, r[2]); worst.minY = Math.min(worst.minY, r[1]); worst.maxY = Math.max(worst.maxY, r[3]);
+      }
+    }
+    worst.gap = G.gap; worst.cy = G.cy; worst.W = W; worst.H = H; worst.copyBox = copyBox && copyBox.map(Math.round); worst.navBox = navBox && navBox.map(Math.round);
+    return JSON.stringify(worst, (k, v) => typeof v === "number" ? Math.round(v) : v);
+  };
 
   // phones (v38): the fitted tilted ring (see fitPhone); every card rides the same ellipse
   function phoneCards(angle, open) {
@@ -345,7 +391,7 @@
 
     refresh(personTex); refresh(atlasTex);
 
-    if (small && G) phoneCards(angle, open);
+    if (small) phoneCards(angle, open);
     else desktopCards(angle, open);
     const { cx, cy, persp, R, RZ, cw, ch } = geo;
 

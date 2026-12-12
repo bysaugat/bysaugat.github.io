@@ -5,210 +5,192 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Saugat — Video Editor & Motion Designer</title>
   <meta name="description" content="Saugat Sharma is a video editor and motion designer from Nepal, making short-form reels, brand ads and motion graphics.">
-  <meta name="theme-color" content="#050506">
+  <meta name="theme-color" content="#cdccc7">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Mrs+Saint+Delafield&family=Inter:wght@400;500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-  <!-- the hero's first pictures, fetched before anything else so the opening screen fills in fast -->
-  <link rel="preload" as="image" href="assets/hero/floating-me-alpha.jpg">
-  <link rel="preload" as="image" href="assets/hero/orbit-atlas.jpg">
-  <link rel="stylesheet" href="css/style.css?v=44">
-  <link rel="stylesheet" href="css/fx.css?v=44">
-  <link rel="stylesheet" href="css/orbit.css?v=44">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/v45.css?v=45">
 </head>
-<body class="is-loaded">
+<body>
+  <!-- v45 (2026-12-12): Neurotrace-style paper + grid + giant wordmark, NK-style headlines and growing film,
+       Elliot-style case grid, AUGE hover lists and footer card. Accent #0000c4. Old site: backups/v44-2026-12-12 -->
 
-  <!-- Gradient frame behind everything (AXIS-style) -->
-  <div class="frame" aria-hidden="true">
-    <span class="frame__blob frame__blob--blue"></span>
-    <span class="frame__blob frame__blob--lime"></span>
-    <span class="frame__blob frame__blob--deep"></span>
+  <!-- intro: counter pill + radial lines, then the S (only on the first visit of a session) -->
+  <div class="intro" aria-hidden="true">
+    <svg class="intro__rays" viewBox="-100 -100 200 200"></svg>
+    <span class="intro__s">S</span>
+    <span class="intro__pct">000%</span>
   </div>
 
-  <!-- Floating pill nav -->
-  <header class="nav">
-    <a class="nav__logo" href="#top" aria-label="Back to top"><span class="nav__mark"></span><span data-site="name"></span></a>
-    <nav class="nav__links" aria-label="Main">
-      <a href="#work">Work</a>
-      <a href="#services">Services</a>
-      <a href="#about">About</a>
-      <a href="#contact">Contact</a>
-    </nav>
-    <a class="nav__cta" href="#contact">Let's talk <svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-    <button class="nav__burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+  <header class="top">
+    <a class="pill pill--logo" href="#top" aria-label="Back to top"><i class="mark"></i><span data-site="name"></span><sup>®</sup></a>
+    <div class="top__right">
+      <button class="pill pill--light js-menu" type="button" aria-expanded="false"><i class="burger"></i>Menu</button>
+      <a class="pill pill--dark" href="#contact">Let's talk</a>
+    </div>
   </header>
-  <div class="menu" aria-hidden="true">
-    <a href="#work">Work</a><a href="#services">Services</a><a href="#about">About</a><a href="#contact">Contact</a>
-  </div>
 
-  <main class="shell" id="top">
+  <nav class="menu" aria-hidden="true">
+    <div class="menu__card">
+      <div class="menu__head"><span class="mono">Menu</span><button class="menu__x js-menu" type="button" aria-label="Close menu">Close</button></div>
+      <ol class="menu__list">
+        <li><a href="#work"><span class="mono">01</span>Work</a></li>
+        <li><a href="#services"><span class="mono">02</span>Services</a></li>
+        <li><a href="#process"><span class="mono">03</span>Process</a></li>
+        <li><a href="#about"><span class="mono">04</span>About</a></li>
+        <li><a href="#faq"><span class="mono">05</span>FAQ</a></li>
+        <li><a href="#contact"><span class="mono">06</span>Contact</a></li>
+      </ol>
+      <div class="menu__foot mono"></div>
+    </div>
+  </nav>
 
-    <!-- HERO: Saugat floats in the middle, his edits orbit around him and spin as you scroll (js/orbit.js) -->
-    <section class="orbit" data-assets="assets/hero/" aria-label="Saugat, video editor and motion designer">
-      <div class="orbit__stick">
-        <div class="orbit__glow" aria-hidden="true"></div>
-        <div class="orbit__stage">
-          <canvas class="orbit__canvas" aria-hidden="true"></canvas>
-          <!-- shown only when WebGL is not available -->
-          <video class="orbit__fallback" muted loop playsinline preload="none" poster="assets/hero/floating-me-poster.jpg" aria-hidden="true">
-            <source src="assets/hero/floating-me.mp4" type="video/mp4">
-          </video>
+  <main id="top">
+
+    <!-- HERO: the phone plays my reels while you scroll; side notes change with it; the name types in -->
+    <section class="hero">
+      <div class="hero__stick grid-bg">
+        <svg class="hero__rings" viewBox="-500 -500 1000 1000" aria-hidden="true">
+          <circle r="420" class="ring"/>
+          <circle r="300" class="ring ring--faint"/>
+          <line x1="-500" y1="0" x2="500" y2="0" class="ring ring--faint"/>
+          <line x1="0" y1="-500" x2="0" y2="500" class="ring ring--faint"/>
+          <circle r="420" class="ring ring--dash"/>
+        </svg>
+        <div class="marker marker--l" aria-hidden="true"><b></b><i class="mono">01</i></div>
+        <div class="marker marker--r" aria-hidden="true"><i class="mono">02</i><b></b></div>
+
+        <aside class="note note--l"><span class="note__idx mono">/01</span><p class="mono"></p></aside>
+        <aside class="note note--r"><span class="note__idx note__idx--blue mono">02</span><p class="mono"></p></aside>
+
+        <div class="phone" aria-label="My reels">
+          <div class="phone__screen"></div>
+          <i class="phone__island"></i>
+          <div class="phone__steps" aria-hidden="true"></div>
         </div>
-        <div class="orbit__copy">
-          <h1 class="orbit__title"><span data-hero="lineOne"></span><br><em class="accent" data-hero="accent"></em> <span data-hero="lineTwo"></span></h1>
-          <div class="hero__actions">
-            <a class="btn btn--lime" href="#work">See my work <svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-            <a class="btn btn--glass" href="#contact">Book a call</a>
+
+        <h1 class="word" aria-label="Saugat, video editor and motion designer"><span class="word__in" data-word="SAUGAT"></span></h1>
+        <a class="pill pill--dark pill--cta" href="#work">See my work <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <!-- FILM: white turns to black, the statement glows, then the wide film grows to fill the screen -->
+    <section class="film" id="film">
+      <div class="film__stick grid-bg grid-bg--dark">
+        <svg class="film__rings" viewBox="-500 -500 1000 1000" aria-hidden="true"><circle r="460" class="ring"/><circle r="330" class="ring ring--faint"/></svg>
+        <h2 class="film__title"><span data-hero="lineOne"></span> <span class="blue-i" data-hero="accent"></span> <span data-hero="lineTwo"></span></h2>
+        <p class="film__text mono" data-hero="text"></p>
+        <div class="film__box">
+          <button class="film__player" type="button" aria-label="Play the film with sound">
+            <video muted loop playsinline preload="none"></video>
+            <span class="pill pill--light film__play">▶ Watch with sound</span>
+          </button>
+          <div class="film__meta mono"><span class="film__client"></span><span class="film__name"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS (NK) -->
+    <section class="stats grid-bg">
+      <div class="stats__row"></div>
+    </section>
+
+    <!-- WORK: Elliot-style case grid, columns drift at different speeds -->
+    <section class="work grid-bg" id="work">
+      <header class="sec-head">
+        <h2 class="h2"><span class="scramble" data-text="Selected work.">Selected work.</span> <span class="grey">What I cut lately.</span></h2>
+        <p class="mono sec-head__side">Hover to play · click to watch with sound</p>
+      </header>
+      <div class="cases"></div>
+    </section>
+
+    <!-- SERVICES: AUGE hover list, a blue bar wipes across the row, a preview follows the cursor -->
+    <section class="services" id="services">
+      <header class="sec-head">
+        <h2 class="h2"><span class="scramble" data-text="Services.">Services.</span> <span class="grey" data-services="title"></span></h2>
+        <p class="mono sec-head__side" data-services="text"></p>
+      </header>
+      <ol class="rows rows--services"></ol>
+      <div class="peek" aria-hidden="true"><video muted loop playsinline preload="none"></video></div>
+    </section>
+
+    <!-- PROCESS: Neurotrace note boxes on one marker line -->
+    <section class="process grid-bg" id="process">
+      <header class="sec-head">
+        <h2 class="h2"><span class="scramble" data-text="How it works.">How it works.</span> <span class="grey">Four steps.</span></h2>
+        <p class="mono sec-head__side" data-process="intro"></p>
+      </header>
+      <div class="steps">
+        <div class="steps__line" aria-hidden="true"><b></b><b></b></div>
+        <ol class="steps__list"></ol>
+      </div>
+    </section>
+
+    <!-- CLIENTS -->
+    <section class="clients">
+      <header class="sec-head">
+        <h2 class="h2"><span class="scramble" data-text="Brands.">Brands.</span> <span class="grey">I've cut for.</span></h2>
+      </header>
+      <ul class="clients__grid"></ul>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="about grid-bg" id="about">
+      <div class="about__grid">
+        <div>
+          <p class="mono about__k">/About</p>
+          <p class="about__text" data-about="text"></p>
+          <p class="mono about__tools"></p>
+        </div>
+        <ol class="rows rows--xp"></ol>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq" id="faq">
+      <header class="sec-head">
+        <h2 class="h2"><span class="scramble" data-text="Good to know.">Good to know.</span> <span class="grey">Before we start.</span></h2>
+      </header>
+      <ol class="rows rows--faq"></ol>
+    </section>
+
+    <!-- CONTACT: AUGE card, reels slide across the top, giant name below -->
+    <section class="contact" id="contact">
+      <div class="card">
+        <div class="card__strip" aria-hidden="true"><div class="card__track"></div></div>
+        <div class="card__body">
+          <div class="card__left">
+            <h2 class="card__title"><span data-cta="lineOne"></span><br><span class="grey"><span data-cta="accent"></span> <span data-cta="lineTwo"></span></span></h2>
+          </div>
+          <div class="card__right">
+            <p class="mono card__label"><span data-site="fullName"></span>© · <span data-site="role"></span></p>
+            <p class="card__text" data-cta="text"></p>
+            <div class="chips" role="group" aria-label="What do you need?"></div>
+            <form class="ask">
+              <input type="text" name="msg" placeholder="Tell me about your project…" aria-label="Your message">
+              <button type="submit" class="pill pill--blue">Send</button>
+            </form>
+            <div class="card__links mono"></div>
           </div>
         </div>
+        <p class="card__word" aria-hidden="true">SAUGAT</p>
+        <footer class="card__foot mono">
+          <span>© <span class="year"></span> <span data-site="fullName"></span> · Edited in <span data-site="location"></span></span>
+          <a href="#top">Back to top ↑</a>
+        </footer>
       </div>
     </section>
-
-    <div class="stack">
-    <!-- CLIENT STRIP -->
-    <section class="clients" aria-label="Brands I've worked with">
-      <div class="clients__track"></div>
-    </section>
-
-    <!-- KINETIC TILES (Captions-style "What's included") -->
-    <section class="skills" id="skills">
-      <h2 class="rule-title" data-fx="split"><span class="script" data-skills="0"></span><span data-skills="1"></span></h2>
-      <div class="curve" aria-hidden="true"><div class="curve__track"></div></div>
-      <div class="stats" data-reveal></div>
-    </section>
-
-    <!-- SERVICES BENTO (AXIS-style) -->
-    <section class="services" id="services">
-      <div class="services__head">
-        <h2 class="h2" data-reveal data-services="title"></h2>
-        <div class="services__side" data-reveal>
-          <p data-services="text"></p>
-          <a class="btn btn--lime btn--sm" href="#contact">Start a project</a>
-        </div>
-      </div>
-      <div class="bento" data-fx="tilt"></div>
-    </section>
-
-    <!-- HOW IT WORKS: what working together looks like (text in content.js "process") -->
-    <section class="process" id="process">
-      <h2 class="rule-title" data-fx="split"><span class="script" data-process="0"></span><span data-process="1"></span></h2>
-      <p class="process__intro" data-reveal data-process="intro"></p>
-      <ol class="process__steps"></ol>
-    </section>
-
-    <!-- FEATURED: the wide (16:9) films, shown big in an app-style window -->
-    <section class="feature" id="featured" aria-label="Brand films">
-      <div class="feature__glow" aria-hidden="true"></div>
-      <div class="feature__head">
-        <h2 class="feature__title">Longer stories, <em>same punch</em></h2>
-        <div class="feature__tabs" role="tablist" aria-label="Choose a film"></div>
-      </div>
-      <div class="feature__window" data-fx="rise">
-        <div class="feature__bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <button class="feature__player" type="button" data-cursor="Play" aria-label="Play this film with sound">
-          <video muted loop playsinline preload="none"></video>
-          <span class="feature__play"><svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z" class="fill"/></svg>Watch with sound</span>
-        </button>
-      </div>
-      <p class="feature__meta"><em class="feature__client"></em><span class="feature__name"></span></p>
-    </section>
-
-    <!-- WORK COVERFLOW (Captions-style "Features") -->
-    <section class="work" id="work">
-      <h2 class="big-title" data-fx="split"><em class="script">Selected</em> <span>work</span></h2>
-      <div class="strip" aria-label="Reels. Click one to watch with sound.">
-        <div class="strip__track"></div>
-      </div>
-    </section>
-
-    <!-- MANIFESTO: words light up as you scroll -->
-    <section class="manifesto" id="story" aria-label="Statement">
-      <div class="manifesto__pin">
-        <p class="manifesto__kicker"><span class="nav__mark"></span><span data-site="fullName"></span> · since 2022</p>
-        <p class="manifesto__text"></p>
-      </div>
-    </section>
-
-    <!-- SIGN-OFF: opposite marquees, portrait and a hand-drawn signature -->
-    <section class="signoff" id="signoff" aria-label="Message from Saugat">
-      <p class="signoff__label">Message from <span data-site="name"></span></p>
-      <div class="signoff__rows" aria-hidden="true">
-        <div class="signoff__row signoff__row--serif"><span></span></div>
-        <div class="signoff__row signoff__row--sans"><span></span></div>
-      </div>
-      <figure class="signoff__photo"><img src="assets/img/me.jpg" alt="" loading="lazy"></figure>
-      <svg class="signoff__sig" viewBox="0 0 900 360" aria-hidden="true"><text x="450" y="235" text-anchor="middle"></text></svg>
-    </section>
-
-    <!-- ABOUT + EXPERIENCE (no portrait: the sign-off just above already shows his photo, 2026-12-12) -->
-    <section class="about" id="about">
-      <div class="about__grid">
-        <div class="about__body">
-          <h2 class="rule-title rule-title--left" data-fx="split"><span class="script" data-about="0"></span><span data-about="1"></span></h2>
-          <p class="scrub"></p>
-          <ol class="xp"></ol>
-          <div class="tools" data-reveal></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FAQ: the questions clients ask before booking (text in content.js "faq") -->
-    <section class="faq" id="faq">
-      <div class="faq__grid">
-        <div class="faq__side">
-          <h2 class="faq__title" data-reveal>Good to <em>know</em></h2>
-          <p class="faq__text" data-reveal>Quick answers to what people usually ask before we start. Anything else, just message me.</p>
-          <a class="btn btn--glass btn--sm faq__wa" data-reveal href="#contact" target="_blank" rel="noopener">Ask on WhatsApp</a>
-        </div>
-        <div class="faq__list"></div>
-      </div>
-    </section>
-
-    <!-- CTA (AXIS-style gradient card) -->
-    <section class="cta" id="contact">
-      <div class="cta__card" data-fx="grow">
-        <div class="cta__copy">
-          <h2 class="cta__title">
-            <span data-cta="lineOne"></span><br>
-            <em class="accent" data-cta="accent"></em><br>
-            <span data-cta="lineTwo"></span>
-          </h2>
-          <p class="cta__text" data-cta="text"></p>
-          <div class="cta__chips" role="group" aria-label="What do you need?"></div>
-          <form class="cta__form">
-            <input type="text" name="msg" placeholder="Tell me about your project…" aria-label="Your message">
-            <button type="submit" aria-label="Send by email"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
-          </form>
-          <div class="cta__links"></div>
-        </div>
-        <div class="cta__visual" aria-hidden="true">
-          <div class="phone"><video muted loop playsinline preload="none"></video></div>
-          <span class="orb orb--d"></span>
-          <span class="orb orb--e"></span>
-        </div>
-      </div>
-      <footer class="footer">
-        <span>© <span class="year"></span> <span data-site="fullName"></span></span>
-        <span class="muted">Edited in <span data-site="location"></span></span>
-        <a href="#top" class="footer__top">Back to top ↑</a>
-      </footer>
-    </section>
-    </div>
   </main>
 
-  <!-- Video lightbox -->
   <div class="lightbox" role="dialog" aria-modal="true" aria-label="Video player" hidden>
-    <button class="lightbox__close" aria-label="Close">×</button>
+    <button class="lightbox__x pill pill--light" type="button">Close</button>
     <div class="lightbox__media"></div>
-    <div class="lightbox__caption"></div>
+    <p class="lightbox__cap mono"></p>
   </div>
 
-    <script src="content.js?v=44"></script>
-  <script src="works.js?v=44"></script>
-  <script src="js/sections.js?v=44"></script>
-  <script src="js/main.js?v=44"></script>
-  <script src="js/fx.js?v=44"></script>
-  <script src="js/orbit.js?v=44"></script>
+  <script src="content.js?v=45"></script>
+  <script src="works.js?v=45"></script>
+  <script src="js/v45.js?v=45"></script>
 </body>
 </html>

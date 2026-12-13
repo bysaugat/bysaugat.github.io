@@ -5,8 +5,9 @@
 
 Reads the reel order from content.js (workInfo) and the loops from assets/work/*-loop.mp4, then writes:
   assets/atlas/ring.mp4        16 reels, 4x4 cells of 180x320  (the ring of reels on the first page)
-  assets/atlas/mosaic.mp4      12 reels, 4x3 cells of 480x854  (the Selected work wall, laptops)
-  assets/atlas/mosaic-sm.mp4    8 reels, 4x2 cells of 360x640  (the same wall on phones)
+  assets/atlas/mosaic.mp4      12 reels, 4x3 cells of 400x712  (the Selected work wall, laptops)
+  assets/atlas/mosaic-sm.mp4    8 reels, 4x2 cells of 288x512  (the same wall on phones)
+  + a .jpg of the first frame of each (shown until the video has loaded, instead of 20 separate covers)
   assets/atlas/atlas.json      which reel sits in which cell
 Run it again after "Update my work" when the reels change.
 """
@@ -45,8 +46,9 @@ def build(name, slugs, cols, rows, cw, ch, crf):
     args += ["-filter_complex", graph, "-map", "[out]", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", str(crf),
              "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", "-g", str(FPS * 2), out]
     subprocess.run(args, check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "0.5", "-i", out, "-frames:v", "1", "-q:v", "5", out[:-4] + ".jpg"], check=True)
     print(f"{name}.mp4  {cols}x{rows} cells of {cw}x{ch}  {os.path.getsize(out) / 1e6:.1f} MB")
-    return {"file": f"assets/atlas/{name}.mp4", "cols": cols, "rows": rows, "slugs": slugs}
+    return {"file": f"assets/atlas/{name}.mp4", "poster": f"assets/atlas/{name}.jpg", "cols": cols, "rows": rows, "slugs": slugs}
 
 
 def main():
@@ -56,8 +58,8 @@ def main():
         sys.exit("No reel loops found in assets/work.")
     meta = {
         "ring": build("ring", slugs[:16], 4, 4, 180, 320, 30),
-        "mosaic": build("mosaic", slugs[:12], 4, 3, 480, 854, 28),
-        "mosaicSm": build("mosaic-sm", slugs[:8], 4, 2, 360, 640, 28),
+        "mosaic": build("mosaic", slugs[:12], 4, 3, 400, 712, 30),
+        "mosaicSm": build("mosaic-sm", slugs[:8], 4, 2, 288, 512, 30),
     }
     with open(os.path.join(OUT, "atlas.json"), "w") as f:
         json.dump(meta, f, indent=1)

@@ -1,6 +1,7 @@
 {
  "ring": {
   "file": "assets/atlas/ring.mp4",
+  "poster": "assets/atlas/ring.jpg",
   "cols": 4,
   "rows": 4,
   "slugs": [
@@ -24,6 +25,7 @@
  },
  "mosaic": {
   "file": "assets/atlas/mosaic.mp4",
+  "poster": "assets/atlas/mosaic.jpg",
   "cols": 4,
   "rows": 3,
   "slugs": [
@@ -43,6 +45,7 @@
  },
  "mosaicSm": {
   "file": "assets/atlas/mosaic-sm.mp4",
+  "poster": "assets/atlas/mosaic-sm.jpg",
   "cols": 4,
   "rows": 2,
   "slugs": [

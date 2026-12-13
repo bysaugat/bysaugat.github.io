@@ -1,4 +1,6 @@
-/* Saugat — v49 (2026-12-13): v48 + 9:16 phone screen, brand drum, long-form film, slower wave rows, play cursor.
+/* Saugat — v50 (2026-12-13): v49 + Josue typed intro and hand-drawn S, Content Architecture ASCII reveals + character
+ * dither, lighter loading, phone dock and bigger tap targets.
+ * v49 (2026-12-13): v48 + 9:16 phone screen, brand drum, long-form film, slower wave rows, play cursor.
  * v48 (2026-12-13): v47 + subtle eased reveals, one quiet clients line, smooth film hand-off.
  * v47 (2026-12-12): v46 + Elliot ring as the first page (all reels playing), NK turning slash headline,
  * Griflan lens-distortion work wall in WebGL (all reels playing), AUGE liquid wave rows, glitch fixes.
@@ -105,7 +107,8 @@ section { position: relative; }
 .menu.open { pointer-events: auto; }
 .menu.open .menu__card { clip-path: inset(0 0 0 0 round 10px); }
 .menu__strip { height: 120px; overflow: hidden; }
-.menu__track { display: flex; height: 100%; width: max-content; animation: strip 40s linear infinite; }
+.menu__track { display: flex; height: 100%; width: max-content; animation: strip 40s linear infinite; animation-play-state: paused; }
+.menu.open .menu__track { animation-play-state: running; }
 .menu__track img { height: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 .menu__head { display: flex; justify-content: space-between; align-items: center; padding: 14px 14px 12px; }
 .menu__x { height: 30px; padding: 0 12px; border-radius: 6px; background: rgba(255,255,255,.16); font-size: 13px; }
@@ -119,15 +122,15 @@ section { position: relative; }
 .menu__foot a:hover { text-decoration: underline; }
 
 /* ------------------------------------------------------------------ intro (Neurotrace) */
-.intro { position: fixed; inset: 0; z-index: 100; background: var(--paper); display: grid; place-items: center; transition: transform .8s var(--ease); }
-.intro.done { transform: translateY(-100%); }
+.intro { position: fixed; inset: 0; z-index: 100; background: var(--dark); color: #fff; display: grid; place-items: center; clip-path: inset(0 0 0 0); transition: clip-path 1s var(--ease); }
+.intro.done { clip-path: inset(0 0 100% 0); }
 .intro.gone { display: none; }
-.intro__rays { position: absolute; width: min(90vmin, 760px); height: min(90vmin, 760px); left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: visible; }
-.intro__rays line { stroke: var(--ink); stroke-width: .25; opacity: .55; }
-.intro__rays circle { fill: none; stroke: var(--ink); stroke-width: .3; }
-.intro__s { position: relative; font: 700 clamp(120px, 30vmin, 300px)/.8 var(--sans); letter-spacing: -.06em; transform: scale(.2); opacity: 0; transition: transform .7s var(--out), opacity .3s; }
-.intro.s .intro__s { transform: scale(1); opacity: 1; }
-.intro__pct { position: absolute; left: var(--pad); bottom: 16px; height: 30px; padding: 0 10px; border-radius: 6px; background: var(--ink); color: #fff; font: 500 13px/30px var(--mono); }
+.intro__type { font: 600 clamp(30px, 4.2vw, 64px)/1 var(--sans); letter-spacing: -.045em; white-space: nowrap; transition: transform 1s var(--ease), opacity .6s; }
+.intro.done .intro__type { transform: translateY(-30vh); opacity: 0; }
+.intro__cur { display: inline-block; width: .07em; height: .86em; margin-left: .06em; vertical-align: -.06em; background: var(--blue); animation: blink .9s steps(1) infinite; }
+.intro.typed .intro__cur { background: #4d63ff; }
+.intro__skip { position: absolute; right: var(--pad); bottom: calc(16px + env(safe-area-inset-bottom)); height: 34px; padding: 0 12px; color: rgba(255,255,255,.55); transition: color .3s; }
+.intro__skip:hover { color: #fff; }
 
 /* ------------------------------------------------------------------ 1 hero (Neurotrace) */
 .hero { height: 330svh; --phone-w: min(calc(var(--cw) * 1.6), 300px, calc(58svh / 1.725), calc((var(--cap, 9999px) - 96px) / 1.725)); --py: 42%; }
@@ -161,6 +164,7 @@ section { position: relative; }
 .film { height: 320svh; --fw0: calc(var(--cw) * 3); --fh1: 100svh; --fy0: 22svh; }
 .film__stick { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate;
   background: rgb(calc(205 - 195 * var(--fd, 0)), calc(204 - 194 * var(--fd, 0)), calc(199 - 187 * var(--fd, 0))); }
+.film:not(.live) .film__floor { animation-play-state: paused; }
 .film__floor { position: absolute; left: -20%; right: -20%; top: 50%; height: 60%; z-index: -1; transform-origin: 50% 0; transform: perspective(600px) rotateX(72deg);
   background-image: linear-gradient(90deg, rgba(128,128,128,.28) 1px, transparent 1px), linear-gradient(rgba(128,128,128,.28) 1px, transparent 1px); background-size: 70px 70px;
   -webkit-mask-image: radial-gradient(ellipse 50% 70% at 50% 0%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse 50% 70% at 50% 0%, #000 20%, transparent 75%);
@@ -194,6 +198,10 @@ section { position: relative; }
 .opening { height: 175svh; }
 .opening__stick { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .opening__ring { position: absolute; inset: 0; transition: opacity .6s; }
+/* the hand-drawn S (Josué's J): one stroke that draws itself behind the ring */
+.opening__mark { position: absolute; left: 50%; top: 50%; height: 96%; width: auto; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }
+.opening__mark path { fill: none; stroke: #d6d5d0; stroke-width: 26; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.opening__mark.drawn path { stroke-dashoffset: 0; transition: stroke-dashoffset 2.2s cubic-bezier(.65, 0, .25, 1) .15s; }
 .rthumb { position: absolute; left: 0; top: 0; border-radius: 4px; background: #c9c8c3; will-change: transform, opacity; box-shadow: 0 10px 24px -12px rgba(0,0,0,.35); opacity: 0; }
 .opening__center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(var(--cw) * 4); display: grid; justify-items: center; gap: 18px; text-align: center; z-index: 30; }
 .opening__title { font: 500 clamp(22px, 2.35vw, 40px)/1.12 var(--sans); letter-spacing: -.035em; display: grid; }
@@ -276,6 +284,19 @@ li.open .faq__a { grid-template-rows: 1fr; }
 .drum__in { position: absolute; inset: 0; transform-style: preserve-3d; font: 500 clamp(34px, 4.8vw, 88px)/1 var(--sans); letter-spacing: -.055em; }
 .drum__it { position: absolute; left: 50%; top: 50%; white-space: nowrap; color: #5d5d63; backface-visibility: hidden; transition: color .8s var(--out); will-change: transform, opacity; }
 .drum__it.front { color: #fff; }
+
+/* ------------------------------------------------------------------ ASCII reveal (Content Architecture) */
+.ascii { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; transition: opacity .8s var(--out); }
+.ascii.out { opacity: 0; }
+.long__player, .film__player { position: relative; }
+.tc { opacity: 0; } .tc.on { opacity: 1; }
+
+/* character dither: the dark section dissolves into paper */
+.brands { padding-bottom: calc(var(--sp) + 120px); }
+.dither { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 121px; display: block; pointer-events: none; }
+
+/* phone dock (hidden on laptops) */
+.dock { display: none; }
 
 /* ------------------------------------------------------------------ play cursor */
 .cursor { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; }
@@ -378,9 +399,29 @@ li.open .faq__a { grid-template-rows: 1fr; }
 /* ------------------------------------------------------------------ phones: 4 columns, same rules */
 @media (max-width: 760px) {
   :root { --cols: 4; --pad: 14px; --sp: 84px; }
+  .top__right { display: none; }
+  .pill { height: 38px; padding: 0 14px; font-size: 14px; }
+  .dock { display: flex; position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 55; align-items: center; gap: 4px; padding: 4px; border-radius: 999px;
+    background: rgba(17,17,17,.94); color: #fff; box-shadow: 0 12px 30px -10px rgba(0,0,0,.45); transform: translate(-50%, 0); transition: transform .6s var(--ease), opacity .4s; }
+  .dock.hide { transform: translate(-50%, 160%); opacity: 0; pointer-events: none; }
+  .dock__now { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 12px 0 16px; font: 500 14px/1 var(--sans); letter-spacing: -.01em; }
+  .dock__name { display: inline-block; min-width: 7.2em; text-align: left; }
+  .dock__name.in { animation: dockin .5s var(--out); }
+  @keyframes dockin { from { transform: translateY(60%); opacity: 0; } }
+  .dock__cta { height: 40px; border-radius: 999px; padding: 0 16px; }
+  .ask input { font-size: 16px; height: 44px; }
+  .ask .pill { height: 44px; }
+  .chips button { height: 36px; padding: 0 12px; }
+  .lightbox { padding: 16px 8px 84px; }
+  .lightbox__x { top: auto; bottom: calc(18px + env(safe-area-inset-bottom)); right: 50%; transform: translateX(50%); height: 44px; padding: 0 22px; }
+  .lightbox__cap { bottom: auto; top: 16px; }
+  .menu__x { height: 38px; }
+  .menu__list a { padding: 10px 8px; }
+  .brands { padding-bottom: calc(var(--sp) + 90px); }
+  .dither { height: 91px; }
   .sec-head { display: block; }
   .sec-head__side { padding: 12px 0 0; display: block; }
-  .hero { height: 260svh; --phone-w: min(calc(var(--cw) * 1.9), calc(48svh / 1.725), calc((var(--cap, 9999px) - 190px) / 1.725)); --py: 53%; }
+  .hero { height: 230svh; --phone-w: min(calc(var(--cw) * 1.9), calc(48svh / 1.725), calc((var(--cap, 9999px) - 190px) / 1.725)); --py: 53%; }
   .hero__rings { width: calc(var(--cw) * 5); }
   .hero .marker, .hero .note--r { display: none; }
   .hero .note--l { left: var(--pad); right: var(--pad); width: auto; top: 54px; padding: 9px 10px 10px; }

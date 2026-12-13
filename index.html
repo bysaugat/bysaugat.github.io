@@ -2,18 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Saugat — Video Editor & Motion Designer</title>
   <meta name="description" content="Saugat Sharma is a video editor and motion designer from Nepal, making short-form reels, brand ads and motion graphics.">
   <meta name="theme-color" content="#cdccc7">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/v49.css?v=49">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/v50.css?v=50">
 </head>
 <body>
-  <!-- v49 (2026-12-13): 9:16 phone screen (no crop) with the YOLO BFCM 2 intro, brand drum instead of the all-work list,
+  <!-- v50 (2026-12-13): Josue intro ("Hi, I'm Saugat." types, a hand-drawn S draws itself), Content Architecture ASCII
+       transitions (films and phone reels resolve out of characters, a character dither between dark and paper), lighter
+       (lazy atlas videos with one cover image each, no hidden covers, idle frames skipped), phone dock + bigger tap targets.
+       v49 (2026-12-13): 9:16 phone screen (no crop) with the YOLO BFCM 2 intro, brand drum instead of the all-work list,
        Siddhartha long-form film, smoother wave rows, no hover previews, play cursor, rising contact wordmark.
        v48 (2026-12-13): subtle eased reveals everywhere, one quiet clients line, smooth film hand-off.
        v47 (2026-12-12): Elliot ring is the first page, NK turning slash, Griflan lens wall in WebGL, AUGE liquid rows.
@@ -25,10 +28,9 @@
        AUGE: blue menu card, hover rows with a wiping bar, the experience card, contact card with sliding strip.
        Accent #0000c4. Old site: backups/v44-2026-12-12 -->
 
-  <div class="intro" aria-hidden="true">
-    <svg class="intro__rays" viewBox="-100 -100 200 200"></svg>
-    <span class="intro__s">S</span>
-    <span class="intro__pct">000%</span>
+  <div class="intro">
+    <p class="intro__type" aria-hidden="true"><span class="intro__txt"></span><i class="intro__cur"></i></p>
+    <button class="intro__skip mono" type="button">Skip</button>
   </div>
 
   <header class="top">
@@ -58,8 +60,9 @@
   <main id="top">
 
     <!-- 1 OPENING (Elliot): a ring of reels, all playing, turning around who I am -->
-    <section class="opening">
+    <section class="opening" data-name="Hello">
       <div class="opening__stick grid-bg grid-bg--light">
+        <svg class="opening__mark" viewBox="0 0 400 520" aria-hidden="true"><path pathLength="1" d="M292 128c-12-44-74-62-124-40-58 26-62 92-14 124 46 30 118 46 136 104 20 64-36 122-106 120-62-2-104-44-96-92 6-34 38-44 58-30"/></svg>
         <div class="opening__ring" aria-hidden="true"></div>
         <div class="opening__center">
           <span class="idx">Video editor &amp; motion designer</span>
@@ -74,7 +77,7 @@
     </section>
 
     <!-- 2 ME (Neurotrace): the phone plays my reels, notes type in, the name types in -->
-    <section class="hero">
+    <section class="hero" data-name="Me">
       <div class="hero__stick grid-bg">
         <svg class="rings hero__rings" viewBox="-500 -500 1000 1000" aria-hidden="true">
           <circle r="420" class="ring"/><circle r="300" class="ring ring--faint"/><circle r="420" class="ring ring--dash"/>
@@ -93,7 +96,7 @@
     </section>
 
     <!-- 3 FILM (NK): paper turns black, the headline rises, then the film fills the screen -->
-    <section class="film" id="film">
+    <section class="film" id="film" data-name="Featured film">
       <div class="film__stick">
         <div class="film__floor" aria-hidden="true"></div>
         <div class="film__head">
@@ -115,7 +118,7 @@
     </section>
 
     <!-- 4 SELECTED WORK (Griflan): a wall of reels, all playing, bent by a lens while you scroll -->
-    <section class="mosaic grid-bg grid-bg--dark" id="work">
+    <section class="mosaic grid-bg grid-bg--dark" id="work" data-name="Selected work">
       <div class="lens-wrap" aria-hidden="true"><canvas class="lens"></canvas></div>
       <header class="g8 sec-head">
         <h2 class="h2 sec-head__title"><span class="scramble" data-text="Selected work.">Selected work.</span> <span class="grey">What I cut lately.</span></h2>
@@ -125,7 +128,7 @@
     </section>
 
     <!-- 5 LONG-FORM: the wide Siddhartha film opens up out of a slit as it arrives -->
-    <section class="long grid-bg grid-bg--dark" id="films">
+    <section class="long grid-bg grid-bg--dark" id="films" data-name="Long-form">
       <header class="g8 sec-head">
         <h2 class="h2 sec-head__title">Long-form. <span class="grey">Films with room to breathe.</span></h2>
         <p class="mono sec-head__side long__side"></p>
@@ -139,21 +142,22 @@
     </section>
 
     <!-- 6 BRANDS: a slow drum of names, nothing more -->
-    <section class="brands grid-bg grid-bg--dark">
+    <section class="brands grid-bg grid-bg--dark" data-name="Brands">
       <div class="g8 brands__grid">
         <p class="mono brands__label">Brands I've<br>cut for</p>
         <div class="drum" aria-label="Brands I've worked with"><div class="drum__in"></div></div>
         <p class="mono brands__count"></p>
       </div>
+      <canvas class="dither" aria-hidden="true"></canvas>
     </section>
 
     <!-- 7 NUMBERS -->
-    <section class="trust grid-bg">
+    <section class="trust grid-bg" data-name="Numbers">
       <div class="g8 stats"></div>
     </section>
 
     <!-- 5 SERVICES (AUGE rows) -->
-    <section class="services grid-bg" id="services">
+    <section class="services grid-bg" id="services" data-name="Services">
       <header class="g8 sec-head">
         <h2 class="h2 sec-head__title"><span class="scramble" data-text="Services.">Services.</span> <span class="grey" data-services="title"></span></h2>
         <p class="mono sec-head__side" data-services="text"></p>
@@ -162,7 +166,7 @@
     </section>
 
     <!-- 6 PROCESS (Neurotrace stage) -->
-    <section class="process" id="process">
+    <section class="process" id="process" data-name="Process">
       <div class="process__stick grid-bg">
         <header class="g8 sec-head process__head">
           <h2 class="h2 sec-head__title"><span class="scramble" data-text="How it works.">How it works.</span> <span class="grey">Four steps.</span></h2>
@@ -182,7 +186,7 @@
     </section>
 
     <!-- 7 ABOUT + EXPERIENCE CARD (AUGE) -->
-    <section class="about grid-bg" id="about">
+    <section class="about grid-bg" id="about" data-name="About">
       <div class="g8 about__grid">
         <div class="about__left">
           <span class="idx">/About</span>
@@ -197,7 +201,7 @@
     </section>
 
     <!-- 8 FAQ -->
-    <section class="faq grid-bg" id="faq">
+    <section class="faq grid-bg" id="faq" data-name="FAQ">
       <header class="g8 sec-head">
         <h2 class="h2 sec-head__title"><span class="scramble" data-text="Good to know.">Good to know.</span> <span class="grey">Before we start.</span></h2>
       </header>
@@ -205,7 +209,7 @@
     </section>
 
     <!-- 9 CONTACT (AUGE card + NK wordmark) -->
-    <section class="contact" id="contact">
+    <section class="contact" id="contact" data-name="Contact">
       <div class="card">
         <div class="g8 card__body">
           <div class="card__left">
@@ -234,15 +238,20 @@
 
   <div class="cursor" aria-hidden="true"><span></span></div>
 
+  <nav class="dock" aria-label="Quick links">
+    <button class="dock__now js-menu" type="button" aria-expanded="false"><i class="burger"></i><span class="dock__name">Hello</span></button>
+    <a class="pill pill--blue dock__cta" href="#contact">Let's talk</a>
+  </nav>
+
   <div class="lightbox" role="dialog" aria-modal="true" aria-label="Video player" hidden>
     <button class="lightbox__x pill pill--light" type="button">Close</button>
     <div class="lightbox__media"></div>
     <p class="lightbox__cap mono"></p>
   </div>
 
-  <script src="content.js?v=49"></script>
-  <script src="works.js?v=49"></script>
-  <script src="assets/atlas/atlas.js?v=49"></script>
-  <script src="js/v49.js?v=49"></script>
+  <script src="content.js?v=50"></script>
+  <script src="works.js?v=50"></script>
+  <script src="assets/atlas/atlas.js?v=50"></script>
+  <script src="js/v50.js?v=50"></script>
 </body>
 </html>

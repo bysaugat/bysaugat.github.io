@@ -10,10 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/v47.css?v=47">
+  <link rel="stylesheet" href="css/v49.css?v=49">
 </head>
 <body>
-  <!-- v47 (2026-12-12): Elliot ring is the first page, NK turning slash, Griflan lens wall in WebGL, AUGE liquid rows.
+  <!-- v49 (2026-12-13): 9:16 phone screen (no crop) with the YOLO BFCM 2 intro, brand drum instead of the all-work list,
+       Siddhartha long-form film, smoother wave rows, no hover previews, play cursor, rising contact wordmark.
+       v48 (2026-12-13): subtle eased reveals everywhere, one quiet clients line, smooth film hand-off.
+       v47 (2026-12-12): Elliot ring is the first page, NK turning slash, Griflan lens wall in WebGL, AUGE liquid rows.
        v46: one idea from each reference, all on one 8-column grid (the lines you see ARE the layout grid):
        Neurotrace: paper + grid, % intro, phone hero with notes on marker lines, typing wordmark, sticky process stage.
        NK Studio: white → black, glowing statement, film that grows to full screen, two-tone headings, logo row.
@@ -66,7 +69,7 @@
             <span class="sline" data-text="graphics that move people."></span>
           </h1>
         </div>
-        <p class="opening__meta mono"><span>Currently in <u data-site="location"></u> · <span class="clock">--:--</span></span><span>Scroll ↓</span></p>
+        <p class="opening__meta mono"><span class="opening__scroll">Scroll</span></p>
       </div>
     </section>
 
@@ -89,14 +92,13 @@
       </div>
     </section>
 
-    <!-- 3 FILM (NK): paper turns black, the headline rises with a turning glass slash, then the film fills the screen -->
+    <!-- 3 FILM (NK): paper turns black, the headline rises, then the film fills the screen -->
     <section class="film" id="film">
       <div class="film__stick">
         <div class="film__floor" aria-hidden="true"></div>
         <div class="film__head">
         <h2 class="film__title">
           <span class="wrd"><span data-hero="lineOne"></span></span>
-          <span class="slash" aria-hidden="true"><i></i></span>
           <span class="wrd"><span class="film__move" data-hero="accent"></span></span>
           <span class="wrd"><span data-hero="lineTwo"></span></span>
         </h2>
@@ -122,21 +124,32 @@
       <div class="g8 mosaic__grid"></div>
     </section>
 
-    <section class="index grid-bg grid-bg--dark">
+    <!-- 5 LONG-FORM: the wide Siddhartha film opens up out of a slit as it arrives -->
+    <section class="long grid-bg grid-bg--dark" id="films">
       <header class="g8 sec-head">
-        <h2 class="h2 sec-head__title"><span class="scramble" data-text="All work.">All work.</span> <span class="grey">Every reel, every brand.</span></h2>
-        <p class="mono sec-head__side">Hover for a preview · click to watch with sound</p>
+        <h2 class="h2 sec-head__title">Long-form. <span class="grey">Films with room to breathe.</span></h2>
+        <p class="mono sec-head__side long__side"></p>
       </header>
-      <ol class="rows rows--index"></ol>
+      <div class="long__box">
+        <button class="long__player" type="button" data-cursor="Play">
+          <video muted loop playsinline preload="none"></video>
+        </button>
+        <div class="long__meta"><span class="idx idx--blue long__client"></span><b class="long__name"></b><span class="mono long__dur"></span></div>
+      </div>
     </section>
 
-    <!-- 4 STATS + LOGOS (NK) -->
+    <!-- 6 BRANDS: a slow drum of names, nothing more -->
+    <section class="brands grid-bg grid-bg--dark">
+      <div class="g8 brands__grid">
+        <p class="mono brands__label">Brands I've<br>cut for</p>
+        <div class="drum" aria-label="Brands I've worked with"><div class="drum__in"></div></div>
+        <p class="mono brands__count"></p>
+      </div>
+    </section>
+
+    <!-- 7 NUMBERS -->
     <section class="trust grid-bg">
       <div class="g8 stats"></div>
-      <header class="g8 sec-head sec-head--tight">
-        <h2 class="h2 sec-head__title"><span class="scramble" data-text="Trusted by">Trusted by</span> <span class="grey">brands in Nepal and beyond.</span></h2>
-      </header>
-      <ul class="g8 logos"></ul>
     </section>
 
     <!-- 5 SERVICES (AUGE rows) -->
@@ -194,7 +207,6 @@
     <!-- 9 CONTACT (AUGE card + NK wordmark) -->
     <section class="contact" id="contact">
       <div class="card">
-        <div class="card__strip" aria-hidden="true"><div class="card__track"></div></div>
         <div class="g8 card__body">
           <div class="card__left">
             <span class="idx idx--blue">Contact</span>
@@ -220,7 +232,7 @@
     </section>
   </main>
 
-  <div class="peek" aria-hidden="true"><video muted loop playsinline preload="none"></video></div>
+  <div class="cursor" aria-hidden="true"><span></span></div>
 
   <div class="lightbox" role="dialog" aria-modal="true" aria-label="Video player" hidden>
     <button class="lightbox__x pill pill--light" type="button">Close</button>
@@ -228,9 +240,9 @@
     <p class="lightbox__cap mono"></p>
   </div>
 
-  <script src="content.js?v=47"></script>
-  <script src="works.js?v=47"></script>
-  <script src="assets/atlas/atlas.js?v=47"></script>
-  <script src="js/v47.js?v=47"></script>
+  <script src="content.js?v=49"></script>
+  <script src="works.js?v=49"></script>
+  <script src="assets/atlas/atlas.js?v=49"></script>
+  <script src="js/v49.js?v=49"></script>
 </body>
 </html>

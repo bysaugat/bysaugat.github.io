@@ -100,9 +100,17 @@
   var heroStep = -1, heroOn = false;
   function setStep(k) {
     if (k === heroStep) { return; }
-    if (heroStep >= 0 && heroOn) { var hw = heroWorks[k], hc = PC[hw.slug]; asciiReveal(screen, (hc && hc.poster) || hw.poster, { dur: 520, cols: PHONE ? 22 : 26, bg: '#000' }); }
-    heroStep = k;
-    heroVids.forEach(function (v, i) { v.classList.toggle('on', i === k); if (i === k && heroOn) { play(v); } else { pause(v); } });
+    if (heroStep >= 0 && heroOn) { var hw = heroWorks[k], hc = PC[hw.slug]; asciiReveal(screen, (hc && hc.poster) || hw.poster, { dur: 560, cols: PHONE ? 22 : 26, over: true }); }
+    var prev = heroVids[heroStep]; heroStep = k;
+    var nv = heroVids[k];
+    function swap() {
+      heroVids.forEach(function (v, i) { v.classList.toggle('on', i === k); v.classList.toggle('was', v === prev && i !== k); if (i !== k && v !== prev) { pause(v); } });
+      if (prev && prev !== nv) { setTimeout(function () { prev.classList.remove('was'); if (heroStep !== heroVids.indexOf(prev)) { pause(prev); } }, 750); }
+    }
+    if (heroOn) { play(nv); }
+    if (!prev || nv.readyState >= 2 || !heroOn) { swap(); } else { var once = function () { nv.removeEventListener('loadeddata', once); if (heroStep === k) { swap(); } }; nv.addEventListener('loadeddata', once); setTimeout(once, 900); }
+    var nx = heroVids[(k + 1) % heroVids.length];   /* the next reel loads now, so its first frame is ready when it is its turn */
+    if (heroOn && nx && !nx.getAttribute('src') && nx.dataset.src) { wake(nx); nx.preload = 'auto'; nx.src = nx.dataset.src; nx.load(); }
     $$('i', dots).forEach(function (d, i) { d.classList.toggle('on', i === k); });
     clearTimeout(typeTimer); idxL.textContent = '/0' + (k + 1); idxR.textContent = '0' + (k + 1);
     typeInto(noteL, NOTES[k][0]); noteR.textContent = NOTES[k][1];
@@ -143,18 +151,19 @@
   var oOff = document.createElement('canvas'), oOG = oOff.getContext('2d', { willReadFrequently: true }), oRes = $('.opening__res b');
   var RAMP = ' .:-=+*#%@', oT = 0, oC = 0, oLast = 0, oOn = true, oRaf = 0, settle = 0, oJit = [];
   for (var oj = 0; oj < 400; oj++) { oJit.push(Math.random() * .18); }   /* ragged settle edge, one offset per row */
-  oVid.dataset.src = PHONE ? 'assets/hero/opening-tall.mp4' : 'assets/hero/opening-wide.mp4';
-  oVid.poster = PHONE ? 'assets/hero/opening-tall.jpg' : 'assets/hero/opening-wide.jpg';
-  var oDpr = Math.min(PHONE ? 1.5 : 2, devicePixelRatio || 1);
+  oVid.dataset.src = PHONE ? 'assets/hero/opening-tall.mp4?v=52' : 'assets/hero/opening-wide.mp4?v=52';
+  oVid.poster = PHONE ? 'assets/hero/opening-tall.jpg?v=52' : 'assets/hero/opening-wide.jpg?v=52';
+  var oDpr = Math.min(PHONE ? 1.25 : 1.5, devicePixelRatio || 1);   /* v51 speed: the glyph canvas never needs full retina size */
   function oSize() { oCv.width = Math.round(innerWidth * oDpr); oCv.height = Math.round(oStick.clientHeight * oDpr); oLast = 0; }
   oSize(); addEventListener('resize', oSize);
   function oFrame(now) {
-    oRaf = 0; if (!oOn) { return; } oRaf = requestAnimationFrame(oFrame);
+    oRaf = 0; if (!oOn) { return; }
     oC += (oT - oC) * .1; if (Math.abs(oT - oC) < .0005) { oC = oT; }
-    var res = clamp((oC - .4) / .45, 0, 1);
+    var res = clamp((oC - .22) / .3, 0, 1);
+    if (!(oC === oT && res * res > .8)) { oRaf = requestAnimationFrame(oFrame); }   /* v51 speed: the loop sleeps once the video has taken over and the scroll is still */   /* v51: fully revealed by ~half the scroll, then the showreel holds for a while before the page moves on */
     oStick.style.setProperty('--op', oC.toFixed(4)); oStick.style.setProperty('--vid', (res * res).toFixed(4));
-    if (now - oLast < 45 || res >= 1) { return; } oLast = now;
-    var W = innerWidth, H = oStick.clientHeight, cell = Math.max(5, Math.round((PHONE ? 9 : 11) - oC * 6));
+    if (now - oLast < 45 || res * res > .8) { return; } oLast = now;   /* the glyph layer is nearly invisible from here, so stop drawing it */
+    var W = innerWidth, H = oStick.clientHeight, cell = Math.max(6, Math.round((PHONE ? 9 : 11) - oC * 6));
     if (oRes) { oRes.textContent = pad2(cell); }
     var cols = Math.ceil(W / cell), rows = Math.ceil(H / (cell * 1.25)), d = null;
     if (oVid.readyState >= 2 && settle > 0) {
@@ -568,7 +577,7 @@
         if (e.target === hero && e.isIntersecting) { heroVids.forEach(wake); }
         if (e.target === film) { film.classList.toggle('live', e.isIntersecting); if (e.isIntersecting) { wake(fVid); } }
         if (e.target === long && e.isIntersecting) { wake(lVid); }
-        if (e.target === hero) { heroOn = e.isIntersecting; if (heroOn) { play(heroVids[heroStep]); } else { pause(heroVids[heroStep]); } }
+        if (e.target === hero) { heroOn = e.isIntersecting; if (heroOn) { play(heroVids[heroStep]); var n1 = heroVids[(heroStep + 1) % heroVids.length]; if (n1 && !n1.getAttribute('src') && n1.dataset.src) { wake(n1); n1.preload = 'auto'; n1.src = n1.dataset.src; n1.load(); } } else { pause(heroVids[heroStep]); } }
         if (e.target === film && fVid) { if (e.isIntersecting) { play(fVid); } else { pause(fVid); } }
         if (e.target === opening) { oOn = e.isIntersecting; if (oOn) { oStart(); } else { pause(oVid); } }
         if (e.target === mosaicSec && LENS) { if (e.isIntersecting) { LENS.start(); } else { LENS.stop(); } }
@@ -603,7 +612,7 @@
     var lr = long.getBoundingClientRect();
     if (lr.bottom > 0 && lr.top < vh) { longT = clamp((vh - lr.top) / (vh * .95), 0, 1); longGo(); }
     var o = prog(opening);
-    if (o.on) { oT = o.p; }
+    if (o.on) { oT = o.p; if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); } }
     if (!PHONE) {
       var pr = prog(process);
       if (pr.on) { process.style.setProperty('--pp', pr.p.toFixed(4)); dialPaint(pr.p); setProc(Math.min(procSteps.length - 1, Math.floor(pr.p * procSteps.length * .999))); }
@@ -686,8 +695,7 @@
     var old = host.querySelector('canvas.ascii'); if (old && old.parentNode) { old.parentNode.removeChild(old); }
     var cols = o.cols || Math.round(clamp(Wd / 9, 24, PHONE ? 56 : 120)), cw = Wd / cols, chh = cw * 1.7, rows = Math.ceil(Hd / chh);
     var c = el('canvas', 'ascii'), dpr = Math.min(2, devicePixelRatio || 1); c.width = Math.round(Wd * dpr); c.height = Math.round(Hd * dpr);
-    var g = c.getContext('2d'); g.scale(dpr, dpr); g.fillStyle = o.bg || '#0b0b0d'; g.fillRect(0, 0, Wd, Hd);
-    host.appendChild(c);
+    var g = c.getContext('2d'); g.scale(dpr, dpr);
     var finished = false;
     function done() { if (finished) { return; } finished = true; c.classList.add('out'); setTimeout(function () { if (c.parentNode) { c.parentNode.removeChild(c); } }, 450); }
     var im = new Image(); im.decoding = 'async';
@@ -705,10 +713,12 @@
           col: 'rgb(' + ((r + 90) / 1.35 | 0) + ',' + ((gg + 90) / 1.35 | 0) + ',' + ((b + 90) / 1.35 | 0) + ')', t: Math.random() * .55 + (q % cols) / cols * .45 });
       }
       g.font = '500 ' + (chh * .8).toFixed(1) + 'px "JetBrains Mono", ui-monospace, monospace'; g.textBaseline = 'top';
+      host.appendChild(c);
       var D = o.dur || 1200, t0 = performance.now(), shown = false;
       (function f(now) {
         var p = clamp((now - t0) / D, 0, 1), a = p / .42;   /* v51: every glyph is in by 42 %, then it holds briefly and fades */
-        g.fillStyle = o.bg || '#0b0b0d'; g.fillRect(0, 0, Wd, Hd);
+        if (o.over) { g.clearRect(0, 0, Wd, Hd); g.globalAlpha = 1; g.fillStyle = 'rgba(0,0,0,' + (.5 * (1 - p)).toFixed(3) + ')'; g.fillRect(0, 0, Wd, Hd); g.globalAlpha = 1 - clamp((p - .4) / .35, 0, 1); }
+        else { g.fillStyle = o.bg || '#0b0b0d'; g.fillRect(0, 0, Wd, Hd); }
         for (var i = 0; i < cells.length; i++) {
           var e = cells[i]; if (e.t > a) { continue; }
           var hot = a - e.t < .1, ch = hot ? GLY[(Math.random() * GLY.length) | 0] : e.ch;

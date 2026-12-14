@@ -38,7 +38,7 @@ window.SITE = {
   },
 
   // The wide film in "Long-form" (opens up as you scroll to it). clip = the muted preview it plays.
-  longForm: { slug: "siddhartha-capital", clip: "assets/hero/siddhartha-wide.mp4", poster: "assets/hero/siddhartha-wide.jpg" },
+  longForm: { slug: "siddhartha-capital", clip: "assets/hero/siddhartha-wide.mp4?v=52", poster: "assets/hero/siddhartha-wide.jpg" },
   phoneVideo: "ultima-cine-3",
 
   // The animated tiles under the hero
@@ -135,7 +135,7 @@ window.SITE = {
   tools: ["After Effects", "DaVinci Resolve", "Photoshop", "Canva"],
 
   // Brands you've worked with (scrolling strip)   ✏️ confirm these
-  clients: ["eSewa", "YOLO", "Kings Lounge Kathmandu", "Ultima Lifestyle", "Hotel Bhadgaon", "Babal Host", "Nest Nepal", "Siddhartha Capital", "Talent Sathi", "Nest SMS", "SMS Pasal"],
+  clients: ["YOLO", "Kings Lounge Kathmandu", "Ultima Lifestyle", "Babal Host", "Nest Nepal", "Siddhartha Capital", "Talent Sathi", "eSewa", "Nest SMS", "SMS Pasal"],
 
   // Names + order for the videos in "best work".  ✏️ titles are my guesses from the thumbnails — fix them
   // The key on the left is the file name in lowercase with dashes ("Yolo v6.mp4" → "yolo-v6",

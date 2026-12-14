@@ -10,10 +10,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/v50.css?v=50">
+  <link rel="stylesheet" href="css/v51.css?v=51">
 </head>
 <body>
-  <!-- v50 (2026-12-13): Josue intro ("Hi, I'm Saugat." types, a hand-drawn S draws itself), Content Architecture ASCII
+  <!-- v51 (2026-12-14): Content Architecture ASCII showreel is the first page (replaces the Elliot ring, the hand-drawn S and
+       the typed intro screen): static settles into three reels, the name decodes, scroll resolves it into the video.
+       v50 (2026-12-13): Josue intro ("Hi, I'm Saugat." types, a hand-drawn S draws itself), Content Architecture ASCII
        transitions (films and phone reels resolve out of characters, a character dither between dark and paper), lighter
        (lazy atlas videos with one cover image each, no hidden covers, idle frames skipped), phone dock + bigger tap targets.
        v49 (2026-12-13): 9:16 phone screen (no crop) with the YOLO BFCM 2 intro, brand drum instead of the all-work list,
@@ -28,10 +30,6 @@
        AUGE: blue menu card, hover rows with a wiping bar, the experience card, contact card with sliding strip.
        Accent #0000c4. Old site: backups/v44-2026-12-12 -->
 
-  <div class="intro">
-    <p class="intro__type" aria-hidden="true"><span class="intro__txt"></span><i class="intro__cur"></i></p>
-    <button class="intro__skip mono" type="button">Skip</button>
-  </div>
 
   <header class="top">
     <a class="pill pill--logo" href="#top" aria-label="Back to top"><i class="mark"></i><span data-site="name"></span><sup>®</sup></a>
@@ -59,20 +57,22 @@
 
   <main id="top">
 
-    <!-- 1 OPENING (Elliot): a ring of reels, all playing, turning around who I am -->
+    <!-- 1 OPENING (Content Architecture): a showreel drawn as live characters. On the first visit static settles into
+         it and my name decodes; scrolling makes the characters finer, gives them colour and resolves them into the video -->
     <section class="opening" data-name="Hello">
-      <div class="opening__stick grid-bg grid-bg--light">
-        <svg class="opening__mark" viewBox="0 0 400 520" aria-hidden="true"><path pathLength="1" d="M292 128c-12-44-74-62-124-40-58 26-62 92-14 124 46 30 118 46 136 104 20 64-36 122-106 120-62-2-104-44-96-92 6-34 38-44 58-30"/></svg>
-        <div class="opening__ring" aria-hidden="true"></div>
+      <div class="opening__stick">
+        <video class="opening__vid" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <canvas class="opening__asc" aria-hidden="true"></canvas>
+        <div class="opening__shade" aria-hidden="true"></div>
         <div class="opening__center">
-          <span class="idx">Video editor &amp; motion designer</span>
+          <span class="idx idx--blue">Video editor &amp; motion designer</span>
           <h1 class="opening__title" aria-label="I'm Saugat, a Nepal-based editor cutting reels, ads and motion graphics that move people.">
-            <span class="sline" data-text="I'm Saugat, a Nepal-based editor"></span>
-            <span class="sline" data-text="cutting reels, ads and motion"></span>
-            <span class="sline" data-text="graphics that move people."></span>
+            <span class="dec" aria-hidden="true">I'm <em>Saugat</em>, a Nepal-based editor</span>
+            <span class="typed" aria-hidden="true"><span class="typed__ghost">cutting reels, ads and motion graphics that move people.</span><span class="typed__live"></span></span>
           </h1>
         </div>
-        <p class="opening__meta mono"><span class="opening__scroll">Scroll</span></p>
+        <button class="opening__skip mono" type="button">Skip</button>
+        <p class="opening__meta mono"><span class="opening__res">Resolution <b>11</b>px</span><span class="opening__scroll">Scroll</span><span class="opening__tag">Showreel · 2026</span></p>
       </div>
     </section>
 
@@ -91,7 +91,6 @@
           <i class="phone__island"></i>
           <div class="phone__steps" aria-hidden="true"></div>
         </div>
-        <p class="word" aria-hidden="true"><span class="word__in" data-word="SAUGAT"></span></p>
       </div>
     </section>
 
@@ -173,13 +172,14 @@
           <p class="mono sec-head__side" data-process="intro"></p>
         </header>
         <div class="stage">
-          <svg class="rings stage__rings" viewBox="-500 -500 1000 1000" aria-hidden="true">
-            <circle r="440" class="ring ring--faint"/><circle r="300" class="ring"/>
-            <circle r="300" class="ring ring--prog" pathLength="100"/>
+          <!-- v51: a dial in four arcs, each arc pointing at its step card; a blue sweep and hand follow the scroll -->
+          <svg class="dial stage__dial" viewBox="-500 -500 1000 1000" aria-hidden="true">
+            <g class="dial__ticks"></g><circle r="300" class="ring ring--faint"/>
+            <g class="dial__segs"></g><g class="dial__fills"></g>
+            <line class="dial__hand"/><circle class="dial__tip" r="10"/>
+            <g class="dial__labels"></g>
           </svg>
-          <div class="stage__core"><span class="stage__no">01</span><span class="mono stage__note"></span></div>
-          <div class="marker marker--l" aria-hidden="true"><b></b></div>
-          <div class="marker marker--r" aria-hidden="true"><b></b></div>
+          <div class="stage__core"><span class="mono stage__count">Step 01 / 04</span><span class="stage__title"></span><span class="mono stage__note"></span></div>
           <ol class="stage__steps"></ol>
         </div>
       </div>
@@ -238,7 +238,7 @@
 
   <div class="cursor" aria-hidden="true"><span></span></div>
 
-  <nav class="dock" aria-label="Quick links">
+  <nav class="dock hide" aria-label="Quick links">
     <button class="dock__now js-menu" type="button" aria-expanded="false"><i class="burger"></i><span class="dock__name">Hello</span></button>
     <a class="pill pill--blue dock__cta" href="#contact">Let's talk</a>
   </nav>
@@ -249,9 +249,9 @@
     <p class="lightbox__cap mono"></p>
   </div>
 
-  <script src="content.js?v=50"></script>
-  <script src="works.js?v=50"></script>
-  <script src="assets/atlas/atlas.js?v=50"></script>
-  <script src="js/v50.js?v=50"></script>
+  <script src="content.js?v=51"></script>
+  <script src="works.js?v=51"></script>
+  <script src="assets/atlas/atlas.js?v=51"></script>
+  <script src="js/v51.js?v=51"></script>
 </body>
 </html>

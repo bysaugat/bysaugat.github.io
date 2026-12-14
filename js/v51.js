@@ -153,17 +153,17 @@
   for (var oj = 0; oj < 400; oj++) { oJit.push(Math.random() * .18); }   /* ragged settle edge, one offset per row */
   oVid.dataset.src = PHONE ? 'assets/hero/opening-tall.mp4?v=52' : 'assets/hero/opening-wide.mp4?v=52';
   oVid.poster = PHONE ? 'assets/hero/opening-tall.jpg?v=52' : 'assets/hero/opening-wide.jpg?v=52';
-  var oDpr = Math.min(PHONE ? 1.25 : 1.5, devicePixelRatio || 1);   /* v51 speed: the glyph canvas never needs full retina size */
+  var oDpr = Math.min(PHONE ? 1.5 : 2, devicePixelRatio || 1);
   function oSize() { oCv.width = Math.round(innerWidth * oDpr); oCv.height = Math.round(oStick.clientHeight * oDpr); oLast = 0; }
   oSize(); addEventListener('resize', oSize);
   function oFrame(now) {
     oRaf = 0; if (!oOn) { return; }
     oC += (oT - oC) * .1; if (Math.abs(oT - oC) < .0005) { oC = oT; }
-    var res = clamp((oC - .22) / .3, 0, 1);
-    if (!(oC === oT && res * res > .8)) { oRaf = requestAnimationFrame(oFrame); }   /* v51 speed: the loop sleeps once the video has taken over and the scroll is still */   /* v51: fully revealed by ~half the scroll, then the showreel holds for a while before the page moves on */
+    var res = clamp((oC - .4) / .45, 0, 1);   /* the earlier (v51 live) transition, his pick 2026-12-14 */
+    if (!(oC === oT && res >= 1)) { oRaf = requestAnimationFrame(oFrame); }   /* sleeps only once the video is fully in and the scroll is still */
     oStick.style.setProperty('--op', oC.toFixed(4)); oStick.style.setProperty('--vid', (res * res).toFixed(4));
-    if (now - oLast < 45 || res * res > .8) { return; } oLast = now;   /* the glyph layer is nearly invisible from here, so stop drawing it */
-    var W = innerWidth, H = oStick.clientHeight, cell = Math.max(6, Math.round((PHONE ? 9 : 11) - oC * 6));
+    if (now - oLast < 45 || res >= 1) { return; } oLast = now;
+    var W = innerWidth, H = oStick.clientHeight, cell = Math.max(5, Math.round((PHONE ? 9 : 11) - oC * 6));
     if (oRes) { oRes.textContent = pad2(cell); }
     var cols = Math.ceil(W / cell), rows = Math.ceil(H / (cell * 1.25)), d = null;
     if (oVid.readyState >= 2 && settle > 0) {
@@ -612,7 +612,7 @@
     var lr = long.getBoundingClientRect();
     if (lr.bottom > 0 && lr.top < vh) { longT = clamp((vh - lr.top) / (vh * .95), 0, 1); longGo(); }
     var o = prog(opening);
-    if (o.on) { oT = o.p; if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); } }
+    if (o.on) { oT = Math.min(1, o.p * Math.max(1, opening.offsetHeight - vh) / (vh * (PHONE ? .9 : 1.3))); if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); } }
     if (!PHONE) {
       var pr = prog(process);
       if (pr.on) { process.style.setProperty('--pp', pr.p.toFixed(4)); dialPaint(pr.p); setProc(Math.min(procSteps.length - 1, Math.floor(pr.p * procSteps.length * .999))); }

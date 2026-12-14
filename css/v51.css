@@ -290,7 +290,7 @@ li.open .faq__a { grid-template-rows: 1fr; }
 .stat .mono { display: block; margin-top: 12px; opacity: .7; }
 
 /* ------------------------------------------------------------------ 1 opening: the showreel as live characters (Content Architecture) */
-.opening { height: 300svh; background: #000; }
+.opening { height: 330svh; background: #000; }   /* the earlier transition over the first 130svh of scroll (as live), then ~1 screen of hold */
 .opening__stick { position: sticky; top: 0; height: 100svh; overflow: hidden; background: #000; color: #fff; }
 .opening__vid, .opening__asc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .opening__vid { object-fit: cover; opacity: var(--vid, 0); }
@@ -399,7 +399,7 @@ li.open .faq__a { grid-template-rows: 1fr; }
 
 /* ------------------------------------------------------------------ phones: 4 columns, same rules */
 @media (max-width: 760px) {
-  .opening { height: 250svh; }
+  .opening { height: 290svh; }   /* phone: the earlier transition over 90svh, then the hold */
   .menu__foot a, .card__links a, .card__foot a { padding-block: 11px; margin-block: -11px; position: relative; }   /* v51: ~40 px tap height on phones, same look */
   .opening__title { font-size: 27px; }
   .opening__tag, .opening__res { display: none; }

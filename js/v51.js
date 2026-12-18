@@ -41,7 +41,8 @@
     return v;
   }
   function wake(v) { if (v && !v.getAttribute('poster') && v.dataset.poster) { v.poster = v.dataset.poster; } }
-  function play(v) { if (!v) { return; } wake(v); if (!v.getAttribute('src') && v.dataset.src) { v.src = v.dataset.src; } var p = v.play(); if (p && p.catch) { p.catch(function () {}); } }
+  /* v57: play() reports a refused play (iPhone Low Power Mode, data saver) through v._blocked, so nothing waits for a reel that will never move */
+  function play(v) { if (!v) { return; } wake(v); if (!v.getAttribute('src') && v.dataset.src) { v.src = v.dataset.src; } var p = v.play(); if (p && p.then) { p.then(function () { v._blocked = false; }, function (er) { if (er && er.name === 'NotAllowedError') { v._blocked = true; if (v._onBlock) { v._onBlock(); } } }); } }
   function pause(v) { if (v && !v.paused) { v.pause(); } }
   function img(src, cls) { var i = el('img', cls); i.src = src; i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; return i; }
 
@@ -105,6 +106,7 @@
     var nv = heroVids[k];
     function swap() {
       heroVids.forEach(function (v, i) { v.classList.toggle('on', i === k); v.classList.toggle('was', v === prev && i !== k); if (i !== k && v !== prev) { pause(v); } });
+      if (heroOn && heroStep === k) { play(nv); }
       if (prev && prev !== nv) { setTimeout(function () { prev.classList.remove('was'); if (heroStep !== heroVids.indexOf(prev)) { pause(prev); } }, 750); }
     }
     if (heroOn) { play(nv); }
@@ -136,7 +138,7 @@
   var A = window.ATLAS || null;
   function atlasVideo(src) {
     var v = el('video'); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-    v.preload = 'auto'; v.src = src; v.crossOrigin = 'anonymous'; return v;
+    v.preload = 'auto'; v.crossOrigin = 'anonymous'; v.src = src; return v;
   }
   /* calls fn whenever the video shows a new frame (falls back to every animation frame) */
   function onFrames(v, fn) {
@@ -156,6 +158,7 @@
   oVid.poster = PHONE ? 'assets/hero/opening-tall.jpg?v=52' : 'assets/hero/opening-wide.jpg?v=52';
   var oAsc = el('video'); oAsc.muted = true; oAsc.loop = true; oAsc.playsInline = true; oAsc.setAttribute('playsinline', ''); oAsc.setAttribute('muted', ''); oAsc.preload = 'auto';
   oAsc.src = PHONE ? 'assets/hero/opening-tall-ascii.mp4?v=55' : 'assets/hero/opening-wide-ascii.mp4?v=55';
+  var oPost = new Image(); oPost.decoding = 'async'; oPost.src = oVid.poster;   /* if the glyph reel can't load or play, the glyphs read the still */
   var sharpAsked = false;
   function wantSharp() {
     if (sharpAsked) { return; } sharpAsked = true;
@@ -177,7 +180,9 @@
   /* the characters hand over to the sharp reel only once it is really playing (a still poster never shows in between) */
   var oReady = 0, oMix = 0;
   function oKick() { if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); } }
-  function oCheck() { var r = oVid.readyState >= 4 && !oVid.paused ? 1 : 0; if (r !== oReady) { oReady = r; oKick(); } }
+  function oLive() { return (oVid.readyState >= 3 && !oVid.paused) || !!oVid._blocked; }   /* playing, or play refused: then its still (poster / first frame) takes over */
+  function oCheck() { var r = oLive() ? 1 : 0; if (r !== oReady) { oReady = r; oKick(); } }
+  oVid._onBlock = oCheck;
   ['playing', 'canplaythrough', 'progress'].forEach(function (ev) { oVid.addEventListener(ev, oCheck); });
   oVid.addEventListener('waiting', function () { oReady = 0; oKick(); });   /* a stall mid-play: back to the moving characters until it can play on */
   var oDpr = Math.min(PHONE ? 1.5 : 2, devicePixelRatio || 1);
@@ -229,7 +234,14 @@
       oGL.pixelStorei(oGL.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     } catch (eP) { oGL = null; }
   }
-  if (!oGL) { oG = oCv.getContext('2d'); oOG = oOff.getContext('2d', { willReadFrequently: true }); }
+  /* no shader, or the GPU drops the context (iPhones do this after the app sleeps): a fresh canvas with the 2D drawing */
+  function oTo2D() {
+    var n = oCv.cloneNode(false); if (oCv.parentNode) { oCv.parentNode.replaceChild(n, oCv); } oCv = n; oGL = null;
+    oG = oCv.getContext('2d'); oOG = oOff.getContext('2d', { willReadFrequently: true });
+    oSize();
+  }
+  if (!oGL) { oTo2D(); }
+  else { oCv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); oTo2D(); oKick(); }); }
   var oAtlasCell = 0, oAtlas = document.createElement('canvas');
   function oGlyphs(cell) {   /* the 10 ramp characters, drawn once per cell size, exactly as the 2D version drew them */
     var cw = cell * oDpr, ch = cell * 1.25 * oDpr, tw = Math.ceil(cw), th = Math.ceil(ch), g = oAtlas.getContext('2d');
@@ -247,24 +259,24 @@
     var dt = oPrev ? Math.min(100, now - oPrev) : 16.7; oPrev = now;
     oC += (oT - oC) * (1 - Math.pow(.9, dt / 16.67)); if (Math.abs(oT - oC) < .0005) { oC = oT; }   /* the same ease as before (.1 a frame at 60 Hz), on any screen rate */
     var raw = clamp((oC - .4) / .45, 0, 1);   /* the earlier (v51 live) transition, his pick 2026-12-14 */
-    if (!oReady && oVid.readyState >= 4 && !oVid.paused) { oReady = 1; }
+    if (!oReady && oLive()) { oReady = 1; }
     oMix = oReady ? Math.min(1, oMix + dt / 420) : Math.max(0, oMix - dt / 420);   /* the sharp reel eases in (or out, if it stalls) over ~0.4 s */
     var res = raw * oMix;
     if (!(oC === oT && res >= 1)) { oRaf = requestAnimationFrame(oFrame); } else { oPrev = 0; }   /* sleeps only once the video is fully in and the scroll is still */
     oStick.style.setProperty('--op', oC.toFixed(4)); oStick.style.setProperty('--vid', (res * res).toFixed(4));
     if (raw > 0 || oC > .2) { wantSharp(); }
-    if (oVid.paused && sharpAsked && oOn && raw > 0) { play(oVid); }
+    if (oVid.paused && !oVid._blocked && sharpAsked && oOn && raw > 0) { play(oVid); }
     if (res >= 1) { if (oAsc !== oVid) { pause(oAsc); } return; }
-    if (oAsc.paused) { play(oAsc); }
+    if (oAsc.paused && !oAsc._blocked) { play(oAsc); }
     if (now - oLast < 45) { return; } oLast = now;
     var W = innerWidth, H = oStick.clientHeight, cell = Math.max(5, Math.round((PHONE ? 9 : 11) - oC * 6));
     if (oRes) { oRes.textContent = pad2(cell); }
-    var cols = Math.ceil(W / cell), rows = Math.ceil(H / (cell * 1.25)), d = null, have = oAsc.readyState >= 2 && settle > 0;
+    var cols = Math.ceil(W / cell), rows = Math.ceil(H / (cell * 1.25)), d = null, oSrc = oAsc.readyState >= 2 ? oAsc : (oPost.complete && oPost.naturalWidth ? oPost : null), have = !!oSrc && settle > 0;
     if (have) {
       oOff.width = cols; oOff.height = rows;
-      var vw = oAsc.videoWidth, vhh = oAsc.videoHeight, sr = cols / (rows * 1.25), sw = vw, sh = vhh, sx = 0, sy = 0;
+      var vw = oSrc.videoWidth || oSrc.naturalWidth, vhh = oSrc.videoHeight || oSrc.naturalHeight, sr = cols / (rows * 1.25), sw = vw, sh = vhh, sx = 0, sy = 0;
       if (vw / vhh > sr) { sw = sh * sr; sx = (vw - sw) / 2; } else { sh = sw / sr; sy = (vhh - sh) / 2; }
-      oOG.drawImage(oAsc, sx, sy, sw, sh, 0, 0, cols, rows);
+      oOG.drawImage(oSrc, sx, sy, sw, sh, 0, 0, cols, rows);
       if (!oGL) { d = oOG.getImageData(0, 0, cols, rows).data; }
     }
     var tint = Math.min(1, oC * 1.6), m = 205 * (1 - tint);
@@ -272,7 +284,7 @@
       if (oAtlasCell !== cell) { oGlyphs(cell); }
       if (have) { oGL.activeTexture(oGL.TEXTURE0); oGL.texImage2D(oGL.TEXTURE_2D, 0, oGL.RGBA, oGL.RGBA, oGL.UNSIGNED_BYTE, oOff); }
       oGL.uniform2f(oU.uGrid, cols, rows); oGL.uniform2f(oU.uCell, cell * oDpr, cell * 1.25 * oDpr); oGL.uniform2f(oU.uView, oCv.width, oCv.height);
-      oGL.uniform1f(oU.uTint, tint); oGL.uniform1f(oU.uM, m); oGL.uniform1f(oU.uSettle, settle); oGL.uniform1f(oU.uSeed, Math.random() * 97);
+      oGL.uniform1f(oU.uTint, tint); oGL.uniform1f(oU.uM, m); oGL.uniform1f(oU.uSettle, settle); oGL.uniform1f(oU.uSeed, REDUCE ? 3 : Math.random() * 97);
       oGL.uniform1f(oU.uHave, have ? 1 : 0);
       oGL.drawArrays(oGL.TRIANGLE_STRIP, 0, 4);
       return;
@@ -328,6 +340,7 @@
   var fallbackIO = null;
   var covered = false;
   function coverTiles() { if (covered) { return; } covered = true; tiles.forEach(function (t) { t.m.insertBefore(img(t.w.poster), t.v); }); }
+  coverTiles();   /* v57: the posters are always underneath, so a slow line or a lost GPU never shows empty boxes */
   function startFallback() {
     coverTiles();
     if (!PHONE || fallbackIO || !('IntersectionObserver' in window)) { return; }
@@ -397,14 +410,15 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform1i(U.uTex, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    var vid = null, src = null, srcW = 1, srcH = 1, fresh = false, ready = false, hasRVFC = false, drawn = false;
+    var vid = null, src = null, srcW = 1, srcH = 1, fresh = false, ready = false, hasRVFC = false, drawn = false, lastCb = 0, lost = false;
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; on = false; ready = false; glOn = false; document.body.classList.remove('gl'); if (vid) { pause(vid); } startFallback(); });
     var still = new Image(); still.decoding = 'async';
-    still.onload = function () { if (src !== vid || !vid) { src = still; srcW = still.naturalWidth; srcH = still.naturalHeight; ready = true; fresh = true; document.body.classList.add('gl'); glOn = true; } };
+    still.onload = function () { if (!lost && (src !== vid || !vid)) { src = still; srcW = still.naturalWidth; srcH = still.naturalHeight; ready = true; fresh = true; document.body.classList.add('gl'); glOn = true; } };
     function prime() {
       if (vid) { return; }
       if (mMeta.poster) { still.src = mMeta.poster; }
-      vid = atlasVideo(mMeta.file); hasRVFC = onFrames(vid, function () { fresh = true; });
-      vid.addEventListener('loadeddata', function () { src = vid; srcW = vid.videoWidth; srcH = vid.videoHeight; ready = true; fresh = true; document.body.classList.add('gl'); glOn = true; });
+      vid = atlasVideo(mMeta.file); hasRVFC = onFrames(vid, function () { fresh = true; lastCb = performance.now(); });
+      vid.addEventListener('loadeddata', function () { if (lost) { return; } src = vid; srcW = vid.videoWidth; srcH = vid.videoHeight; ready = true; fresh = true; document.body.classList.add('gl'); glOn = true; });
       vid.addEventListener('error', function () { if (!ready) { startFallback(); } });
     }
     var vel = 0, lastY = scrollY, k = .045, on = false, raf = 0, W0 = 0, H0 = 0;
@@ -417,7 +431,7 @@
       mosaicSec.classList.toggle('fast', Math.abs(vel) > 14);
       /* nothing moved and no new video frame: keep the last picture, skip the work */
       var hovering = tiles.some(function (t) { return Math.abs((t.over ? 1 : 0) - t.hov) > .003; });
-      var live = src === vid && !hasRVFC;
+      var live = src === vid && (!hasRVFC || (!vid.paused && performance.now() - lastCb > 150));   /* frame callbacks stalled (Safari): read the video anyway */
       if (drawn && !fresh && !live && !hovering && Math.abs(dy) < .5 && Math.abs(vel) < .05 && Math.abs(kt - k) < .0005) { raf = requestAnimationFrame(frame); return; }
       gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       if (ready) {
@@ -448,7 +462,7 @@
     }
     return {
       prime: prime,
-      start: function () { prime(); on = true; drawn = false; lastY = scrollY; if (vid.paused) { play(vid); } if (!raf) { raf = requestAnimationFrame(frame); } },
+      start: function () { if (lost) { return; } prime(); on = true; drawn = false; lastY = scrollY; if (vid.paused) { play(vid); } if (!raf) { raf = requestAnimationFrame(frame); } },
       stop: function () { on = false; if (vid) { pause(vid); } }
     };
   })();
@@ -664,8 +678,10 @@
   tag('.sec-head__title', 'title'); tag('.process__stick > header h2', 'title'); tag('.card__title', 'title');
   tag('.sec-head__side'); tag('.process__stick > header p'); tag('.clients'); tag('.rows > li'); tag('.about__left > *'); tag('.xp');
   tag('.card__right > *'); tag('.card__left .idx'); tag('.mosaic__count'); tag('.long__meta'); tag('.brands__label'); tag('.brands__count'); tag('.card__word', 'word');
-  if ('IntersectionObserver' in window && !REDUCE) {
-    var io = new IntersectionObserver(function (es) {
+  var filmOn = false, longOn = false, mosOn = false;
+  if ('IntersectionObserver' in window) {
+    if (REDUCE) { $$('[data-r]').forEach(function (n) { n.classList.add('in'); }); $$('.count').forEach(function (n) { n.textContent = n.dataset.to; }); }
+    var io = REDUCE ? null : new IntersectionObserver(function (es) {
       var k = 0;
       es.forEach(function (e) {
         if (!e.isIntersecting) { return; }
@@ -675,17 +691,18 @@
         $$('.count', t).forEach(count);
       });
     }, { rootMargin: '0px 0px 4% 0px' });
-    $$('[data-r]').forEach(function (n) { io.observe(n); });
-    $$('.scramble').forEach(function (n) { if (!n.closest('[data-r]')) { io.observe(n); } });
+    if (io) { $$('[data-r]').forEach(function (n) { io.observe(n); }); $$('.scramble').forEach(function (n) { if (!n.closest('[data-r]')) { io.observe(n); } }); }
     var vio = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         if (e.target === hero && e.isIntersecting) { heroVids.forEach(wake); }
-        if (e.target === film) { film.classList.toggle('live', e.isIntersecting); if (e.isIntersecting) { wake(fVid); } }
+        if (e.target === film) { filmOn = e.isIntersecting; film.classList.toggle('live', e.isIntersecting); if (e.isIntersecting) { wake(fVid); } }
         if (e.target === long && e.isIntersecting) { wake(lVid); }
         if (e.target === hero) { heroOn = e.isIntersecting; if (heroOn) { play(heroVids[heroStep]); var n1 = heroVids[(heroStep + 1) % heroVids.length]; if (n1 && !n1.getAttribute('src') && n1.dataset.src) { wake(n1); n1.preload = 'auto'; n1.src = n1.dataset.src; n1.load(); } } else { pause(heroVids[heroStep]); } }
         if (e.target === film && fVid) { if (e.isIntersecting) { play(fVid); } else { pause(fVid); } }
         if (e.target === opening) { oOn = e.isIntersecting; if (oOn) { oStart(); } else { pause(oVid); pause(oAsc); } }
+        if (e.target === mosaicSec) { mosOn = e.isIntersecting; }
         if (e.target === mosaicSec && LENS) { if (e.isIntersecting) { LENS.start(); } else { LENS.stop(); } }
+        if (e.target === long) { longOn = e.isIntersecting; }
         if (e.target === long && lVid) { if (e.isIntersecting) { play(lVid); } else { pause(lVid); } }
         if (e.target === drum) { drumOn = e.isIntersecting; if (drumOn) { drumStart(); } }
       });
@@ -706,25 +723,27 @@
   }
 
   /* ---------------------------------------------------------------- scroll: one rAF per scroll frame, only on-screen parts */
-  var vh = innerHeight, ticking = false;
+  var vh = innerHeight, ticking = false, filmSeen = false, longSeen = false, oSeen = false;
   function prog(sec) { var r = sec.getBoundingClientRect(); return { p: clamp(-r.top / Math.max(1, r.height - vh), 0, 1), on: r.bottom > 0 && r.top < vh }; }
   function update() {
     ticking = false;
     var h = prog(hero);
     if (h.on) { hero.style.setProperty('--hp', h.p.toFixed(4)); setStep(Math.min(heroWorks.length - 1, Math.floor(h.p * heroWorks.length * .999))); }
     var f = prog(film);
-    if (f.on) { filmT = f.p; filmGo(); }
+    if (f.on) { filmT = f.p; if (!filmSeen) { filmC = filmT; } filmGo(); } filmSeen = f.on;   /* v57: arriving by a jump starts from where you are, not from the last visit */
     var lr = long.getBoundingClientRect();
-    if (lr.bottom > 0 && lr.top < vh) { longT = clamp((vh - lr.top) / (vh * .95), 0, 1); longGo(); }
+    var lOn = lr.bottom > 0 && lr.top < vh;
+    if (lOn) { longT = clamp((vh - lr.top) / (vh * .95), 0, 1); if (!longSeen) { longC = longT; } longGo(); } longSeen = lOn;
     var o = prog(opening);
     if (o.on) {
       var oSpan = Math.max(1, opening.offsetHeight - vh), oY = Math.max(0, -opening.getBoundingClientRect().top);
-      oT = Math.min(1, Math.min(oY, oSpan) / (vh * (PHONE ? .9 : 1.3))); if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); }
+      oT = Math.min(1, Math.min(oY, oSpan) / (vh * (PHONE ? .9 : 1.3))); if (!oSeen) { oC = oT; } if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); }
       /* hand-over: over the last half screen of the hold (and a little after it lets go) the video becomes a card on paper */
       var ox = clamp((oY - (oSpan - vh * .5)) / (vh * .8), 0, 1); ox = ox < .5 ? 4 * ox * ox * ox : 1 - Math.pow(-2 * ox + 2, 3) / 2;
       if (ox !== oExit) { oExit = ox; oStick.style.setProperty('--ex', ox.toFixed(4)); }
     }
-    if (!PHONE) {
+    oSeen = o.on;
+    if (!mqPhone.matches) {
       var pr = prog(process);
       if (pr.on) { process.style.setProperty('--pp', pr.p.toFixed(4)); dialPaint(pr.p); setProc(Math.min(procSteps.length - 1, Math.floor(pr.p * procSteps.length * .999))); }
     } else {
@@ -751,7 +770,7 @@
     film.style.setProperty('--fu', outQuint(clamp((p - .04) / .4, 0, 1)).toFixed(4));   /* rise + come upright */
     film.style.setProperty('--fg', inOut(clamp((p - .24) / .46, 0, 1)).toFixed(4));
     film.style.setProperty('--fx', outQuint(clamp((p - .8) / .2, 0, 1)).toFixed(4));
-    if (p > .62 && p < .8 && fVid && !fVid.paused) { mediaOffline(); }   /* the film has just filled the screen */
+    if (p > .6 && p < .8 && filmT > .6 && filmT < .8 && fVid && !fVid.paused && fVid.readyState >= 3) { mediaOffline(); }   /* the film has just filled the screen */
   }
   function filmTick() {
     filmRaf = 0;
@@ -776,7 +795,22 @@
   var rt = 0;
   addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { vh = innerHeight; setVW(); fitAll(); DR = null; update(); }, 120); });
   /* crossing the phone breakpoint (a phone turned sideways) re-lays the wall instead of reloading the page */
-  if (mqPhone.addEventListener) { mqPhone.addEventListener('change', function () { placeTiles(); setVW(); fitAll(); update(); }); }
+  if (mqPhone.addEventListener) { mqPhone.addEventListener('change', function () { procStep = -1; stepEls.forEach(function (li) { li.classList.remove('on'); }); placeTiles(); setVW(); fitAll(); update(); }); }
+
+  /* v57: back from another tab or app (or the first tap after the phone refused to autoplay): whatever is on screen plays again */
+  function resumeAll() {
+    [oVid, oAsc, fVid, lVid].concat(heroVids).forEach(function (v) { if (v) { v._blocked = false; } });
+    if (oOn) { oStart(); oKick(); }
+    if (heroOn && heroVids[heroStep]) { play(heroVids[heroStep]); }
+    if (filmOn && fVid) { play(fVid); }
+    if (longOn && lVid) { play(lVid); }
+    if (mosOn && LENS) { LENS.start(); }
+    update();
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { resumeAll(); } });
+  addEventListener('pageshow', function (e) { if (e.persisted) { resumeAll(); } });
+  var anyBlocked = function () { return [oVid, oAsc, fVid, lVid].concat(heroVids).some(function (v) { return v && v._blocked; }); };
+  ['touchend', 'click'].forEach(function (ev) { document.addEventListener(ev, function () { if (anyBlocked()) { resumeAll(); } }, { passive: true }); });
 
   /* ---------------------------------------------------------------- play cursor (desktop): over anything that plays, the pointer becomes a "Watch" disc */
   if (!PHONE && matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -882,7 +916,7 @@
     dRaf = setTimeout(function () { requestAnimationFrame(dTick); }, 70);
   }
   if (dith && 'IntersectionObserver' in window) {
-    new IntersectionObserver(function (es) { dOn = es[0].isIntersecting; if (dOn && !dRaf) { dLastY = -1; dTick(); } }).observe(dith);
+    new IntersectionObserver(function (es) { dOn = es[es.length - 1].isIntersecting; if (dOn && !dRaf) { dLastY = -1; dTick(); } }).observe(dith);
     addEventListener('resize', function () { dNoise = null; if (dOn) { dDraw(); } });
   }
 
@@ -1010,19 +1044,82 @@
     });
   })();
 
-  /* 3 media offline: the first time the featured film fills the screen it goes red, then relinks itself */
+  /* 3 media offline (v57): the first time the featured film fills the screen the picture tears like a corrupt file and
+       freezes on the red "Media offline" slate. A cursor glides in, right-clicks, picks Link media…, tries FINAL.mov,
+       FINAL_v2.mov, FINAL_REAL.mov, finds FINAL_v7_REAL_final_(2).mov and relinks: the film rebuilds out of characters
+       and plays on. ~5 s, once a visit. Scroll away mid-gag and it cleans up at once. */
   var offDone = false;
   function mediaOffline() {
-    if (offDone || REDUCE) { return; } offDone = true;
+    if (offDone || REDUCE || !fVid || !fw) { return; } offDone = true;
     var box = $('.film__player'); if (!box) { return; }
-    var o = el('div', 'offline'); o.setAttribute('aria-hidden', 'true');
-    o.innerHTML = '<b class="offline__t">Media offline</b><span class="offline__f mono">FINAL_v7_REAL_final_(2).mov</span><span class="offline__p mono"><i></i><em>Searching for media…</em></span>';
+    var touch = matchMedia('(hover: none)').matches;
+    var o = el('div', 'moff' + (touch ? ' moff--touch' : '')); o.setAttribute('aria-hidden', 'true');
+    o.innerHTML = '<canvas class="moff__tear"></canvas>' +
+      '<div class="moff__slate"><b class="moff__t">Media offline</b><span class="moff__f mono">FINAL_v7_REAL_final_(2).mov</span></div>' +
+      '<div class="moff__menu mono"><i>Replace with clip</i><i>Make offline…</i><i class="moff__hit">Link media…</i><i>Reveal in Finder</i></div>' +
+      '<div class="moff__dlg"><div class="moff__bar mono"><i></i><i></i><i></i><span>Link media · 1 clip offline</span></div>' +
+      '<ol class="moff__list mono"><li>FINAL.mov<em>no match</em></li><li>FINAL_v2.mov<em>no match</em></li><li>FINAL_REAL.mov<em>no match</em></li><li>FINAL_v7_REAL_final_(2).mov<em>100 % match</em></li></ol>' +
+      '<div class="moff__foot mono"><span>Searching ~/Projects/Client/Exports</span><b class="moff__ok">Relink</b></div></div>' +
+      '<i class="moff__cur"><svg viewBox="0 0 24 24"><path d="M5 2.5v17.2l4.4-4.1 2.9 6.6 3-1.3-2.9-6.5h6.1z"/></svg></i>';
     box.appendChild(o);
-    var em = $('em', o);
-    setTimeout(function () { o.classList.add('relink'); em.textContent = 'Relinking…'; }, 1500);
-    setTimeout(function () { o.classList.add('done'); em.textContent = 'Relinked ✓  every editor’s nightmare, fixed in a second'; }, 2500);
-    setTimeout(function () { o.classList.add('off'); }, 3500);
-    setTimeout(function () { if (o.parentNode) { o.parentNode.removeChild(o); } }, 4200);
+    var W = box.clientWidth, H = box.clientHeight, cur = $('.moff__cur', o), menu = $('.moff__menu', o), rows = $$('.moff__list li', o);
+    /* the frozen frame: the tear is drawn from it, and the relink rebuilds it out of characters */
+    var snap = document.createElement('canvas'), shot = null, sw = Math.min(640, W), sh = Math.round(sw * H / W);
+    snap.width = sw; snap.height = sh;
+    try {
+      var sg = snap.getContext('2d'), vw = fVid.videoWidth || 16, vhh = fVid.videoHeight || 9, sr = sw / sh, cx = vw, cy = vhh, ox = 0, oy = 0;
+      if (vw / vhh > sr) { cx = vhh * sr; ox = (vw - cx) / 2; } else { cy = vw / sr; oy = (vhh - cy) / 2; }
+      sg.drawImage(fVid, ox, oy, cx, cy, 0, 0, sw, sh); shot = snap.toDataURL('image/jpeg', .8);
+    } catch (eS) { shot = null; }
+    var tear = $('.moff__tear', o), tg = tear.getContext('2d'); tear.width = sw; tear.height = sh;
+    function rel(n) { var a = o.getBoundingClientRect(), b = n.getBoundingClientRect(); return [(b.left - a.left + b.width * .5) / a.width * 100, (b.top - a.top + b.height * .55) / a.height * 100]; }
+    function at(p) { cur.style.left = p[0].toFixed(2) + '%'; cur.style.top = p[1].toFixed(2) + '%'; }
+    function press() { cur.classList.remove('down'); void cur.offsetWidth; cur.classList.add('down'); }
+    var steps = [
+      [0, function () { pause(fVid); o.classList.add('is-tear'); }],
+      [420, function () { o.classList.remove('is-tear'); o.classList.add('is-slate'); }],
+      [950, function () { at([92, 96]); o.classList.add('is-cur'); }],
+      [1010, function () { at([54, 58]); }],
+      [1650, function () {   /* the menu opens at the cursor, kept inside the frame (it opens upward or leftward near an edge) */
+        press(); var ow = o.clientWidth, oh = o.clientHeight, mw = menu.offsetWidth + 8, mh = menu.offsetHeight + 8;
+        var mx = parseFloat(cur.style.left) / 100 * ow, my = parseFloat(cur.style.top) / 100 * oh;
+        menu.style.left = (mx + mw > ow - 6 ? mx - mw : mx) + 'px'; menu.style.top = Math.max(4, my + mh > oh - 6 ? my - mh : my) + 'px';
+        menu.style.transformOrigin = (mx + mw > ow - 6 ? '100% ' : '0 ') + (my + mh > oh - 6 ? '100%' : '0'); o.classList.add('is-menu'); }],
+      [2000, function () { at(rel($('.moff__hit', o))); }],
+      [2350, function () { $('.moff__hit', o).classList.add('on'); press(); }],
+      [2550, function () { o.classList.remove('is-menu'); o.classList.add('is-dlg'); }],
+      [2800, function () { rows[0].className = 'try'; }],
+      [3000, function () { rows[0].className = 'no'; rows[1].className = 'try'; }],
+      [3200, function () { rows[1].className = 'no'; rows[2].className = 'try'; }],
+      [3400, function () { rows[2].className = 'no'; rows[3].className = 'yes'; }],
+      [3500, function () { at(rel($('.moff__ok', o))); }],
+      [3900, function () { press(); $('.moff__ok', o).classList.add('on'); }],
+      [4100, function () { relink(true); }]
+    ];
+    var t0 = performance.now(), k = 0, over = false;
+    function relink(nice) {
+      if (over) { return; } over = true;
+      if (nice && shot) { asciiReveal(box, shot, { dur: 1100, bg: '#d0021b', hot: '#ffffff' }); }
+      setTimeout(function () { o.classList.add('is-out'); }, nice ? 160 : 0); play(fVid);
+      if (nice) { setTimeout(function () { toast('Relinked 1 of 1 clips · I fix these before you ever see them'); }, 500); }
+      setTimeout(function () { if (o.parentNode) { o.parentNode.removeChild(o); } }, nice ? 700 : 300);
+    }
+    (function f(now) {
+      if (over) { return; }
+      var t = now - t0;
+      if (!filmOn || filmT < .5 || filmT > .97 || document.hidden) { relink(false); return; }   /* scrolled away: tidy up, no gag half-way */
+      while (k < steps.length && t >= steps[k][0]) { steps[k][1](); k++; }
+      if (o.classList.contains('is-tear')) {   /* the corrupt-file tear: bands of the frozen frame slide, with colour fringes */
+        tg.drawImage(snap, 0, 0);
+        for (var b = 0; b < 7; b++) {
+          var y = Math.random() * sh, h = 4 + Math.random() * sh * .12, dx = (Math.random() - .5) * sw * .22;
+          tg.drawImage(snap, 0, y, sw, h, dx, y, sw, h);
+          if (b % 3 === 0) { tg.fillStyle = Math.random() < .5 ? 'rgba(255,0,60,.35)' : 'rgba(0,220,255,.3)'; tg.fillRect(0, y, sw, h * .4); }
+        }
+        if (Math.random() < .25) { tg.fillStyle = '#d0021b'; tg.fillRect(0, Math.random() * sh, sw, 3 + Math.random() * 10); }
+      }
+      requestAnimationFrame(f);
+    })(t0);
   }
 
   /* 4 the LUT chip: grade every reel on the page with one click */

@@ -163,6 +163,23 @@
     if (oOn) { play(oVid); } else { oVid.preload = 'auto'; oVid.src = oVid.dataset.src; }
   }
   oAsc.addEventListener('error', function () { oAsc = oVid; wantSharp(); });   /* no tiny copy: read the sharp reel instead */
+  /* v56 (2026-12-18): load queue, so nothing waits for its own moment: tiny glyph reel → sharp reel → first phone reel.
+     (v55 asked for the sharp reel 2.5 s after the intro and the phone reel only when the phone arrived: on a slow line
+     both showed a frozen still right after the hand-off.) */
+  oAsc.addEventListener('canplaythrough', function () { setTimeout(wantSharp, 250); }, { once: true });
+  var phonePre = false;
+  function preloadPhone() {
+    if (phonePre) { return; } phonePre = true;
+    var v0 = heroVids[0]; if (v0 && !v0.getAttribute('src') && v0.dataset.src) { wake(v0); v0.preload = 'auto'; v0.src = v0.dataset.src; v0.load(); }
+  }
+  oVid.addEventListener('canplaythrough', preloadPhone, { once: true });
+  setTimeout(preloadPhone, 6000);
+  /* the characters hand over to the sharp reel only once it is really playing (a still poster never shows in between) */
+  var oReady = 0, oMix = 0;
+  function oKick() { if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); } }
+  function oCheck() { var r = oVid.readyState >= 4 && !oVid.paused ? 1 : 0; if (r !== oReady) { oReady = r; oKick(); } }
+  ['playing', 'canplaythrough', 'progress'].forEach(function (ev) { oVid.addEventListener(ev, oCheck); });
+  oVid.addEventListener('waiting', function () { oReady = 0; oKick(); });   /* a stall mid-play: back to the moving characters until it can play on */
   var oDpr = Math.min(PHONE ? 1.5 : 2, devicePixelRatio || 1);
   var oGL = null, oG = null, oOff = document.createElement('canvas'), oOG = null;
   try { oGL = oCv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false }); } catch (eG) { oGL = null; }
@@ -229,10 +246,14 @@
     oRaf = 0; if (!oOn) { oPrev = 0; return; }
     var dt = oPrev ? Math.min(100, now - oPrev) : 16.7; oPrev = now;
     oC += (oT - oC) * (1 - Math.pow(.9, dt / 16.67)); if (Math.abs(oT - oC) < .0005) { oC = oT; }   /* the same ease as before (.1 a frame at 60 Hz), on any screen rate */
-    var res = clamp((oC - .4) / .45, 0, 1);   /* the earlier (v51 live) transition, his pick 2026-12-14 */
+    var raw = clamp((oC - .4) / .45, 0, 1);   /* the earlier (v51 live) transition, his pick 2026-12-14 */
+    if (!oReady && oVid.readyState >= 4 && !oVid.paused) { oReady = 1; }
+    oMix = oReady ? Math.min(1, oMix + dt / 420) : Math.max(0, oMix - dt / 420);   /* the sharp reel eases in (or out, if it stalls) over ~0.4 s */
+    var res = raw * oMix;
     if (!(oC === oT && res >= 1)) { oRaf = requestAnimationFrame(oFrame); } else { oPrev = 0; }   /* sleeps only once the video is fully in and the scroll is still */
     oStick.style.setProperty('--op', oC.toFixed(4)); oStick.style.setProperty('--vid', (res * res).toFixed(4));
-    if (res > 0 || oC > .2) { wantSharp(); }
+    if (raw > 0 || oC > .2) { wantSharp(); }
+    if (oVid.paused && sharpAsked && oOn && raw > 0) { play(oVid); }
     if (res >= 1) { if (oAsc !== oVid) { pause(oAsc); } return; }
     if (oAsc.paused) { play(oAsc); }
     if (now - oLast < 45) { return; } oLast = now;
@@ -730,6 +751,7 @@
     film.style.setProperty('--fu', outQuint(clamp((p - .04) / .4, 0, 1)).toFixed(4));   /* rise + come upright */
     film.style.setProperty('--fg', inOut(clamp((p - .24) / .46, 0, 1)).toFixed(4));
     film.style.setProperty('--fx', outQuint(clamp((p - .8) / .2, 0, 1)).toFixed(4));
+    if (p > .62 && p < .8 && fVid && !fVid.paused) { mediaOffline(); }   /* the film has just filled the screen */
   }
   function filmTick() {
     filmRaf = 0;
@@ -912,50 +934,131 @@
   if (seen || REDUCE || /[?&]skip/.test(location.search)) { endIntro(); } else { runIntro(); }
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitReady); setTimeout(fitReady, 2500); } else { fitReady(); }
 
-  /* ---------------------------------------------------------------- v52 surprises (2026-12-17) */
-  /* 1 J K L shuttle, like every edit timeline: L plays the page forward (press again: 2x, 4x, 8x), J backwards, K stops.
-       Any wheel, touch, drag or other key hands the scroll back to you. */
+  /* ---------------------------------------------------------------- surprises (v52 2026-12-17; v56 2026-12-18: J K L removed, editor gags added) */
+  var T0 = performance.now();
+  function tcode() { var f = Math.floor((performance.now() - T0) / 40), s = Math.floor(f / 25); return pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor(s / 60) % 60) + ':' + pad2(s % 60) + ':' + pad2(f % 25); }
+  var toastEl = $('.toast'), toastT = 0;
+  function toast(msg) { if (!toastEl) { return; } toastEl.textContent = msg; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 2600); }
+
+  /* 1 the render bar: the page is a timeline. Red = not rendered yet; each section renders green as you reach it,
+       a blue playhead follows the scroll, and you can click or drag the bar to scrub the page. */
   (function () {
-    var badge = $('.shuttle'), txt = $('.shuttle__txt'), dir = 0, spd = 0, raf = 0, last = 0, hideT = 0, acc = 0;
-    if (!badge) { return; }
-    function show(label, cls) {
-      badge.classList.remove('rev', 'stop'); if (cls) { badge.classList.add(cls); }
-      txt.textContent = label; badge.classList.add('on'); clearTimeout(hideT);
-      if (cls === 'stop') { hideT = setTimeout(function () { badge.classList.remove('on'); }, 900); }
+    var bar = $('.rbar'), segs = [], head = $('.rbar__head'), lab = $('.rbar__lab'), secs = $$('main > section'), done = 0, dragging = false;
+    if (!bar || !secs.length) { return; }
+    secs.forEach(function (sec) { var g = el('i', 'rbar__seg'); g.appendChild(el('b')); bar.insertBefore(g, head); segs.push({ sec: sec, el: g, on: false }); });
+    function lay() { var total = Math.max(1, root.scrollHeight); segs.forEach(function (g) { g.top = g.sec.offsetTop; g.el.style.width = (100 * g.sec.offsetHeight / total).toFixed(3) + '%'; }); paint(); }
+    function paint() {
+      var span = Math.max(1, root.scrollHeight - innerHeight), f = clamp(scrollY / span, 0, 1), lim = scrollY + innerHeight * .6;
+      head.style.left = (f * 100).toFixed(3) + '%';
+      segs.forEach(function (g) {
+        if (!g.on && g.top < lim) {
+          g.on = true; g.el.classList.add('on'); done++;
+          if (done === segs.length) { setTimeout(function () { toast('Render complete · 100 % · 0 dropped frames'); }, 900); }
+        }
+      });
     }
-    function stop(quiet) { if (!dir) { return; } dir = 0; spd = 0; cancelAnimationFrame(raf); raf = 0; if (quiet) { badge.classList.remove('on'); } else { show('Paused', 'stop'); } }
-    function tick(now) {
-      var dt = last ? Math.min(50, now - last) : 16.7; last = now;
-      acc += dir * spd * innerHeight * .16 * dt / 1000;   /* 1x = a screen every ~6 s */
-      var stepPx = acc | 0; if (stepPx) { acc -= stepPx; scrollBy(0, stepPx); }
-      var end = dir > 0 ? scrollY + innerHeight >= root.scrollHeight - 2 : scrollY <= 0;
-      if (end) { stop(); return; }
-      raf = requestAnimationFrame(tick);
-    }
-    function go(d) {
-      if (dir === d) { spd = Math.min(8, spd * 2); } else { dir = d; spd = 1; }
-      show((d > 0 ? 'Play ' : 'Reverse ') + spd + '×', d < 0 ? 'rev' : '');
-      if (!raf) { last = 0; acc = 0; raf = requestAnimationFrame(tick); }
-    }
-    document.addEventListener('keydown', function (e) {
-      var t = e.target, tag = t && t.tagName;
-      if (e.metaKey || e.ctrlKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) { return; }
-      var k = (e.key || '').toLowerCase();
-      if (k === 'l') { go(1); } else if (k === 'j') { go(-1); } else if (k === 'k') { if (dir) { stop(); } else { show('Paused', 'stop'); } } else { stop(true); }
+    function scrub(e) { var r = bar.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width, 0, 1); scrollTo({ top: x * (root.scrollHeight - innerHeight), behavior: dragging ? 'auto' : 'smooth' }); }
+    bar.addEventListener('pointerdown', function (e) { dragging = false; scrub(e); dragging = true; if (bar.setPointerCapture) { bar.setPointerCapture(e.pointerId); } bar.classList.add('drag'); });
+    bar.addEventListener('pointermove', function (e) {
+      var r = bar.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width, 0, 1), y = x * root.scrollHeight, name = '';
+      segs.forEach(function (g) { if (y >= g.top) { name = g.sec.getAttribute('data-name') || ''; } });
+      lab.textContent = name; lab.style.left = (clamp(x, .05, .95) * 100).toFixed(2) + '%';
+      if (dragging) { scrub(e); }
     });
-    ['wheel', 'touchstart', 'mousedown'].forEach(function (ev) { addEventListener(ev, function () { stop(true); }, { passive: true }); });
+    ['pointerup', 'pointercancel'].forEach(function (ev) { bar.addEventListener(ev, function () { dragging = false; bar.classList.remove('drag'); }); });
+    addEventListener('scroll', paint, { passive: true });   /* cheap: positions are cached in lay() */
+    addEventListener('resize', lay); addEventListener('load', lay); setTimeout(lay, 1500); lay();
   })();
 
-  /* 2 the logo's running timecode (time on the page at 25 fps), shown on hover */
+  /* 2 the razor: click (or tap) any empty spot and the page gets a cut there, stamped with its timecode.
+       Cut too fast and the timeline crashes. */
+  var crashed = false, crashEl = $('.crash');
+  function crash() {
+    if (crashed || !crashEl) { return; } crashed = true;
+    root.classList.add('hang');   /* a second of "not responding" first */
+    setTimeout(function () {
+      root.classList.remove('hang'); crashEl.hidden = false;
+      requestAnimationFrame(function () { crashEl.classList.add('on'); });
+      try { $('.crash__go', crashEl).focus({ preventScroll: true }); } catch (eF) {}
+    }, 1100);
+  }
+  function closeCrash(go) {
+    crashEl.classList.remove('on'); setTimeout(function () { crashEl.hidden = true; }, 350);
+    if (go) { var c = $('#contact'); if (c) { c.scrollIntoView({ behavior: 'smooth' }); } }
+    else { root.classList.add('reboot'); setTimeout(function () { root.classList.remove('reboot'); toast('Timeline restored · autosave saved you again'); }, 700); }
+    setTimeout(function () { crashed = false; }, 20000);
+  }
+  if (crashEl) {
+    $('.crash__go', crashEl).addEventListener('click', function () { closeCrash(true); });
+    $('.crash__re', crashEl).addEventListener('click', function () { closeCrash(false); });
+    crashEl.addEventListener('click', function (e) { if (e.target === crashEl) { closeCrash(false); } });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape' && !crashEl.hidden) { closeCrash(false); } });
+  }
   (function () {
-    var tc = $('.logo__tc'), logo = $('.pill--logo'), t0 = performance.now(), iv = 0;
+    var cuts = [], SKIP = 'a, button, video, input, textarea, select, label, summary, details, [data-cursor], .tile, .phone, .lut, .rbar, .crash, .lightbox, .menu, .dock, .drum, .faq, .nav, header.top';
+    document.addEventListener('click', function (e) {
+      if (e.button !== 0 || e.defaultPrevented || (e.target.closest && e.target.closest(SKIP)) || !$('.lightbox').hidden) { return; }
+      var sel = window.getSelection && getSelection(); if (sel && String(sel).length) { return; }
+      var c = el('div', 'cut'), tag = el('span', 'cut__tag mono'); tag.textContent = 'CUT  ' + tcode();
+      c.style.left = e.clientX + 'px'; c.style.setProperty('--y', e.clientY + 'px'); tag.style.top = e.clientY + 'px';
+      c.appendChild(tag); document.body.appendChild(c);
+      requestAnimationFrame(function () { c.classList.add('on'); });
+      setTimeout(function () { c.classList.add('off'); }, 900);
+      setTimeout(function () { if (c.parentNode) { c.parentNode.removeChild(c); } }, 1500);
+      var now = performance.now(); cuts.push(now); cuts = cuts.filter(function (t) { return now - t < 2600; });
+      if (cuts.length >= 6) { cuts = []; crash(); }
+    });
+  })();
+
+  /* 3 media offline: the first time the featured film fills the screen it goes red, then relinks itself */
+  var offDone = false;
+  function mediaOffline() {
+    if (offDone || REDUCE) { return; } offDone = true;
+    var box = $('.film__player'); if (!box) { return; }
+    var o = el('div', 'offline'); o.setAttribute('aria-hidden', 'true');
+    o.innerHTML = '<b class="offline__t">Media offline</b><span class="offline__f mono">FINAL_v7_REAL_final_(2).mov</span><span class="offline__p mono"><i></i><em>Searching for media…</em></span>';
+    box.appendChild(o);
+    var em = $('em', o);
+    setTimeout(function () { o.classList.add('relink'); em.textContent = 'Relinking…'; }, 1500);
+    setTimeout(function () { o.classList.add('done'); em.textContent = 'Relinked ✓  every editor’s nightmare, fixed in a second'; }, 2500);
+    setTimeout(function () { o.classList.add('off'); }, 3500);
+    setTimeout(function () { if (o.parentNode) { o.parentNode.removeChild(o); } }, 4200);
+  }
+
+  /* 4 the LUT chip: grade every reel on the page with one click */
+  (function () {
+    var chip = $('.lut'), name = $('.lut__name'), op = $('.opening'), k = 0,
+      LUTS = [['', 'Rec.709'], ['vivid', 'Vivid'], ['bleach', 'Bleach bypass'], ['mono', 'Mono'], ['neg', 'Negative']];
+    if (!chip) { return; }
+    chip.addEventListener('click', function () {
+      k = (k + 1) % LUTS.length; root.setAttribute('data-lut', LUTS[k][0]); name.textContent = LUTS[k][1];
+      chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop');
+      if (k === 0) { toast('Back to Rec.709 · the grade I’d ship'); }
+    });
+    var st = false;
+    function show() { st = false; chip.classList.toggle('on', scrollY > op.offsetHeight - innerHeight * .6); }
+    addEventListener('scroll', function () { if (!st) { st = true; requestAnimationFrame(show); } }, { passive: true }); show();
+  })();
+
+  /* 5 old habits: ⌘S / Ctrl+S "saves the project", ⌘Z has nothing to undo */
+  document.addEventListener('keydown', function (e) {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) { return; }
+    var t = e.target, tg = t && t.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || (t && t.isContentEditable)) { return; }
+    var k = (e.key || '').toLowerCase();
+    if (k === 's') { e.preventDefault(); toast('✓ Project saved · old habit, right?'); }
+    else if (k === 'z' && !e.shiftKey) { toast('Nothing to undo · every cut here is final'); }
+  });
+
+  /* 6 the logo's running timecode (time on the page at 25 fps), shown on hover */
+  (function () {
+    var tc = $('.logo__tc'), logo = $('.pill--logo'), iv = 0;
     if (!tc || !logo || !matchMedia('(hover: hover)').matches) { return; }
-    function paint() { var f = Math.floor((performance.now() - t0) / 40), s = Math.floor(f / 25); tc.textContent = pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor(s / 60) % 60) + ':' + pad2(s % 60) + ':' + pad2(f % 25); }
+    function paint() { tc.textContent = tcode(); }
     logo.addEventListener('mouseenter', function () { paint(); iv = setInterval(paint, 40); });
     logo.addEventListener('mouseleave', function () { clearInterval(iv); });
   })();
 
-  /* 3 leave the tab and the title keeps rolling */
+  /* 7 leave the tab and the title keeps rolling */
   (function () {
     var title = document.title, msgs = ['▶ Still rolling…', '● Come back, the cut isn’t finished'], k = 0, iv = 0;
     document.addEventListener('visibilitychange', function () {
@@ -964,9 +1067,9 @@
     });
   })();
 
-  /* 4 a hello for anyone who opens the console */
+  /* 8 a hello for anyone who opens the console */
   try {
     console.log('%c\n  ███ █▀█ █ █ ███ █▀█ ███\n  ▀▀█ █▀█ █ █ █ ▄ █▀█  █ \n  ███ ▀ ▀ ▀▀▀ ▀▀▀ ▀ ▀  ▀ \n', 'color:#0000c4;font-family:monospace');
-    console.log('%cLooking under the hood? Same here. Say hi: ' + (S.email || '') + '\nTip: press L to play this page, J to rewind, K to stop.', 'font-family:monospace;color:#555');
+    console.log('%cLooking under the hood? Same here. Say hi: ' + (S.email || '') + '\nTip: click anywhere to make a cut. Not too fast.', 'font-family:monospace;color:#555');
   } catch (eC) {}
 })();

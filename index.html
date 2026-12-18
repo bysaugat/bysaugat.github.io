@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/v51.css?v=55">
+  <link rel="stylesheet" href="css/v51.css?v=57">
 </head>
 <body>
   <!-- v51 (2026-12-14): Content Architecture ASCII showreel is the first page (replaces the Elliot ring, the hand-drawn S and
@@ -231,7 +231,7 @@
         <p class="card__word" aria-hidden="true">SAUGAT</p>
         <footer class="card__foot mono">
           <span>© <span class="year"></span> <span data-site="fullName"></span> · Edited in <span data-site="location"></span></span>
-          <span class="jkl-hint">Editor? Press <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> to shuttle this page</span>
+          <span class="cut-hint">Editor? Click anywhere to make a cut. Not too fast.</span>
           <a href="#top">Back to top ↑</a>
         </footer>
 
@@ -252,10 +252,30 @@
     <p class="lightbox__cap mono"></p>
   </div>
 
-  <div class="shuttle mono" aria-hidden="true"><i class="shuttle__icon"></i><span class="shuttle__txt"></span></div>
+  <!-- v56 editor surprises: render bar (scrub it), LUT chip, toasts, the crash dialog -->
+  <div class="rbar" aria-hidden="true"><i class="rbar__head"></i><span class="rbar__lab mono"></span></div>
+  <button class="lut mono" type="button" aria-label="Change the colour grade of every reel"><i class="lut__dot"></i>LUT <span class="lut__name">Rec.709</span></button>
+  <div class="toast mono" role="status" aria-live="polite"></div>
+  <div class="crash" role="alertdialog" aria-modal="true" aria-labelledby="crash-t" hidden>
+    <div class="crash__win">
+      <div class="crash__bar mono"><i></i><i></i><i></i><span>Timeline 01 (Not Responding)</span></div>
+      <div class="crash__body">
+        <span class="crash__icon" aria-hidden="true">!</span>
+        <div>
+          <h3 id="crash-t" class="crash__t">Sorry, a serious error has occurred.</h3>
+          <p class="crash__p">Six cuts in under three seconds. The timeline couldn't keep up.</p>
+          <p class="crash__p mono">Unsaved changes: all of them. Last autosave: never.</p>
+        </div>
+      </div>
+      <div class="crash__btns">
+        <button class="pill pill--light crash__re" type="button">Restart timeline</button>
+        <button class="pill pill--blue crash__go" type="button">Hire an editor who cuts on purpose</button>
+      </div>
+    </div>
+  </div>
   <script src="content.js?v=52"></script>
   <script src="works.js?v=52"></script>
   <script src="assets/atlas/atlas.js?v=51"></script>
-  <script src="js/v51.js?v=55"></script>
+  <script src="js/v51.js?v=57"></script>
 </body>
 </html>

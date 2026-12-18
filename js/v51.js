@@ -145,34 +145,118 @@
   }
 
   /* ---------------------------------------------------------------- 1 opening (Content Architecture): the showreel as live characters.
-     One small video (three reels side by side; one reel on phones) is drawn as coloured glyphs on one canvas, ~22 fps.
-     Scrolling makes the glyphs finer, gives them the film's colour, then cross-fades to the real video. */
-  var opening = $('.opening'), oStick = $('.opening__stick'), oVid = $('.opening__vid'), oCv = $('.opening__asc'), oG = oCv.getContext('2d');
-  var oOff = document.createElement('canvas'), oOG = oOff.getContext('2d', { willReadFrequently: true }), oRes = $('.opening__res b');
-  var RAMP = ' .:-=+*#%@', oT = 0, oC = 0, oLast = 0, oOn = true, oRaf = 0, settle = 0, oJit = [];
-  for (var oj = 0; oj < 400; oj++) { oJit.push(Math.random() * .18); }   /* ragged settle edge, one offset per row */
+     v52 (2026-12-17): same look as before, but drawn by the GPU in one pass (the old 2D canvas drew up to 41k glyphs one by one,
+     ~46 ms a frame at the finest size, so the end of the transition stuttered). The glyphs read a tiny copy of the reel
+     (opening-*-ascii.mp4, 0.1 MB) and the sharp reel loads only when it is about to be needed. At the end of the hold the
+     video shrinks into a rounded card while black turns to paper, so the page hands over to the next section without a hard edge. */
+  var oExit = -1, opening = $('.opening'), oStick = $('.opening__stick'), oVid = $('.opening__vid'), oCv = $('.opening__asc');
+  var RAMP = ' .:-=+*#%@', oT = 0, oC = 0, oLast = 0, oPrev = 0, oOn = true, oRaf = 0, settle = 0, oJit = [], oRes = $('.opening__res b');
+  for (var oj = 0; oj < 400; oj++) { oJit.push(Math.random() * .18); }   /* ragged settle edge, one offset per row (2D fallback) */
   oVid.dataset.src = PHONE ? 'assets/hero/opening-tall.mp4?v=52' : 'assets/hero/opening-wide.mp4?v=52';
   oVid.poster = PHONE ? 'assets/hero/opening-tall.jpg?v=52' : 'assets/hero/opening-wide.jpg?v=52';
+  var oAsc = el('video'); oAsc.muted = true; oAsc.loop = true; oAsc.playsInline = true; oAsc.setAttribute('playsinline', ''); oAsc.setAttribute('muted', ''); oAsc.preload = 'auto';
+  oAsc.src = PHONE ? 'assets/hero/opening-tall-ascii.mp4?v=55' : 'assets/hero/opening-wide-ascii.mp4?v=55';
+  var sharpAsked = false;
+  function wantSharp() {
+    if (sharpAsked) { return; } sharpAsked = true;
+    oVid.addEventListener('loadeddata', function () { try { if (oAsc.readyState >= 1) { oVid.currentTime = oAsc.currentTime % (oVid.duration || 10); } } catch (eT) {} }, { once: true });
+    if (oOn) { play(oVid); } else { oVid.preload = 'auto'; oVid.src = oVid.dataset.src; }
+  }
+  oAsc.addEventListener('error', function () { oAsc = oVid; wantSharp(); });   /* no tiny copy: read the sharp reel instead */
   var oDpr = Math.min(PHONE ? 1.5 : 2, devicePixelRatio || 1);
-  function oSize() { oCv.width = Math.round(innerWidth * oDpr); oCv.height = Math.round(oStick.clientHeight * oDpr); oLast = 0; }
+  var oGL = null, oG = null, oOff = document.createElement('canvas'), oOG = null;
+  try { oGL = oCv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false }); } catch (eG) { oGL = null; }
+  if (oGL) {
+    oOG = oOff.getContext('2d');
+    var ogSh = function (type, src) { var s = oGL.createShader(type); oGL.shaderSource(s, src); oGL.compileShader(s); if (!oGL.getShaderParameter(s, oGL.COMPILE_STATUS)) { throw new Error(oGL.getShaderInfoLog(s)); } return s; };
+    try {
+      var oPr = oGL.createProgram();
+      oGL.attachShader(oPr, ogSh(oGL.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'));
+      oGL.attachShader(oPr, ogSh(oGL.FRAGMENT_SHADER, [
+        '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
+        'uniform sampler2D uLum, uGlyph; uniform vec2 uGrid, uCell, uTile, uView; uniform float uTint, uM, uSettle, uSeed, uHave;',
+        'float h(vec2 q){ q = fract(q * vec2(.1031, .1030)); q += dot(q, q.yx + 33.33); return fract((q.x + q.y) * q.x); }',
+        'void main(){',
+        '  vec2 px = vec2(gl_FragCoord.x, uView.y - gl_FragCoord.y);',
+        '  vec2 c = floor(px / uCell);',
+        '  if (c.x >= uGrid.x || c.y >= uGrid.y) { gl_FragColor = vec4(0., 0., 0., 1.); return; }',
+        '  vec2 loc = (px - c * uCell) / uCell; float gi; vec3 col;',
+        '  float jit = h(vec2(c.y, 17.3)) * .18;',
+        '  if (uHave < .5 || c.x / uGrid.x > uSettle * 1.2 - jit) {',
+        '    vec2 s = c + uSeed;',
+        '    if (h(s) < .55) { gl_FragColor = vec4(0., 0., 0., 1.); return; }',
+        '    gi = 1. + floor(h(s + 41.7) * 9.);',
+        '    col = h(s + 93.1) < .08 ? vec3(0., 0., .7686) : vec3(.2353, .2353, .251);',
+        '  } else {',
+        '    vec3 v = texture2D(uLum, (c + .5) / uGrid).rgb;',
+        '    float L = dot(v, vec3(.3, .59, .11));',
+        '    gi = min(9., floor(L * 11.5));',
+        '    if (gi <= 0.) { gl_FragColor = vec4(0., 0., 0., 1.); return; }',
+        '    col = vec3(uM + v.r * 255. * uTint, uM + v.g * 255. * uTint, uM * .98 + v.b * 255. * uTint) / 255.;',
+        '  }',
+        '  float a = texture2D(uGlyph, vec2((gi + loc.x * uTile.x) / 10., loc.y * uTile.y)).a;',
+        '  gl_FragColor = vec4(col * a, 1.);',
+        '}'].join('\n')));
+      oGL.linkProgram(oPr);
+      if (!oGL.getProgramParameter(oPr, oGL.LINK_STATUS)) { throw new Error(oGL.getProgramInfoLog(oPr)); }
+      oGL.useProgram(oPr);
+      var oBuf = oGL.createBuffer(); oGL.bindBuffer(oGL.ARRAY_BUFFER, oBuf);
+      oGL.bufferData(oGL.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), oGL.STATIC_DRAW);
+      var oPa = oGL.getAttribLocation(oPr, 'p'); oGL.enableVertexAttribArray(oPa); oGL.vertexAttribPointer(oPa, 2, oGL.FLOAT, false, 0, 0);
+      var oU = {}; ['uLum', 'uGlyph', 'uGrid', 'uCell', 'uTile', 'uView', 'uTint', 'uM', 'uSettle', 'uSeed', 'uHave'].forEach(function (k) { oU[k] = oGL.getUniformLocation(oPr, k); });
+      var oTex = function (unit, filter) { var t = oGL.createTexture(); oGL.activeTexture(oGL.TEXTURE0 + unit); oGL.bindTexture(oGL.TEXTURE_2D, t);
+        oGL.texParameteri(oGL.TEXTURE_2D, oGL.TEXTURE_MIN_FILTER, filter); oGL.texParameteri(oGL.TEXTURE_2D, oGL.TEXTURE_MAG_FILTER, filter);
+        oGL.texParameteri(oGL.TEXTURE_2D, oGL.TEXTURE_WRAP_S, oGL.CLAMP_TO_EDGE); oGL.texParameteri(oGL.TEXTURE_2D, oGL.TEXTURE_WRAP_T, oGL.CLAMP_TO_EDGE); return t; };
+      var oLumT = oTex(0, oGL.NEAREST), oGlyT = oTex(1, oGL.LINEAR);
+      oGL.uniform1i(oU.uLum, 0); oGL.uniform1i(oU.uGlyph, 1);
+      oGL.pixelStorei(oGL.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    } catch (eP) { oGL = null; }
+  }
+  if (!oGL) { oG = oCv.getContext('2d'); oOG = oOff.getContext('2d', { willReadFrequently: true }); }
+  var oAtlasCell = 0, oAtlas = document.createElement('canvas');
+  function oGlyphs(cell) {   /* the 10 ramp characters, drawn once per cell size, exactly as the 2D version drew them */
+    var cw = cell * oDpr, ch = cell * 1.25 * oDpr, tw = Math.ceil(cw), th = Math.ceil(ch), g = oAtlas.getContext('2d');
+    oAtlas.width = tw * 10; oAtlas.height = th; g.clearRect(0, 0, oAtlas.width, th);
+    g.font = '500 ' + (cell * 1.12 * oDpr).toFixed(1) + 'px "JetBrains Mono", ui-monospace, monospace'; g.textBaseline = 'top'; g.fillStyle = '#fff';
+    for (var i = 1; i < 10; i++) { g.save(); g.beginPath(); g.rect(i * tw, 0, tw, th); g.clip(); g.fillText(RAMP[i], i * tw, 0); g.restore(); }
+    oGL.activeTexture(oGL.TEXTURE1); oGL.texImage2D(oGL.TEXTURE_2D, 0, oGL.RGBA, oGL.RGBA, oGL.UNSIGNED_BYTE, oAtlas);
+    oGL.uniform2f(oU.uTile, cw / tw, ch / th); oAtlasCell = cell;
+  }
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { oAtlasCell = 0; oLast = 0; }); }
+  function oSize() { oCv.width = Math.round(innerWidth * oDpr); oCv.height = Math.round(oStick.clientHeight * oDpr); if (oGL) { oGL.viewport(0, 0, oCv.width, oCv.height); } oLast = 0; }
   oSize(); addEventListener('resize', oSize);
   function oFrame(now) {
-    oRaf = 0; if (!oOn) { return; }
-    oC += (oT - oC) * .1; if (Math.abs(oT - oC) < .0005) { oC = oT; }
+    oRaf = 0; if (!oOn) { oPrev = 0; return; }
+    var dt = oPrev ? Math.min(100, now - oPrev) : 16.7; oPrev = now;
+    oC += (oT - oC) * (1 - Math.pow(.9, dt / 16.67)); if (Math.abs(oT - oC) < .0005) { oC = oT; }   /* the same ease as before (.1 a frame at 60 Hz), on any screen rate */
     var res = clamp((oC - .4) / .45, 0, 1);   /* the earlier (v51 live) transition, his pick 2026-12-14 */
-    if (!(oC === oT && res >= 1)) { oRaf = requestAnimationFrame(oFrame); }   /* sleeps only once the video is fully in and the scroll is still */
+    if (!(oC === oT && res >= 1)) { oRaf = requestAnimationFrame(oFrame); } else { oPrev = 0; }   /* sleeps only once the video is fully in and the scroll is still */
     oStick.style.setProperty('--op', oC.toFixed(4)); oStick.style.setProperty('--vid', (res * res).toFixed(4));
-    if (now - oLast < 45 || res >= 1) { return; } oLast = now;
+    if (res > 0 || oC > .2) { wantSharp(); }
+    if (res >= 1) { if (oAsc !== oVid) { pause(oAsc); } return; }
+    if (oAsc.paused) { play(oAsc); }
+    if (now - oLast < 45) { return; } oLast = now;
     var W = innerWidth, H = oStick.clientHeight, cell = Math.max(5, Math.round((PHONE ? 9 : 11) - oC * 6));
     if (oRes) { oRes.textContent = pad2(cell); }
-    var cols = Math.ceil(W / cell), rows = Math.ceil(H / (cell * 1.25)), d = null;
-    if (oVid.readyState >= 2 && settle > 0) {
+    var cols = Math.ceil(W / cell), rows = Math.ceil(H / (cell * 1.25)), d = null, have = oAsc.readyState >= 2 && settle > 0;
+    if (have) {
       oOff.width = cols; oOff.height = rows;
-      var vw = oVid.videoWidth, vhh = oVid.videoHeight, sr = cols / (rows * 1.25), sw = vw, sh = vhh, sx = 0, sy = 0;
+      var vw = oAsc.videoWidth, vhh = oAsc.videoHeight, sr = cols / (rows * 1.25), sw = vw, sh = vhh, sx = 0, sy = 0;
       if (vw / vhh > sr) { sw = sh * sr; sx = (vw - sw) / 2; } else { sh = sw / sr; sy = (vhh - sh) / 2; }
-      oOG.drawImage(oVid, sx, sy, sw, sh, 0, 0, cols, rows); d = oOG.getImageData(0, 0, cols, rows).data;
+      oOG.drawImage(oAsc, sx, sy, sw, sh, 0, 0, cols, rows);
+      if (!oGL) { d = oOG.getImageData(0, 0, cols, rows).data; }
     }
-    var cw = cell * oDpr, ch = cell * 1.25 * oDpr, tint = Math.min(1, oC * 1.6), m = 205 * (1 - tint);
+    var tint = Math.min(1, oC * 1.6), m = 205 * (1 - tint);
+    if (oGL) {
+      if (oAtlasCell !== cell) { oGlyphs(cell); }
+      if (have) { oGL.activeTexture(oGL.TEXTURE0); oGL.texImage2D(oGL.TEXTURE_2D, 0, oGL.RGBA, oGL.RGBA, oGL.UNSIGNED_BYTE, oOff); }
+      oGL.uniform2f(oU.uGrid, cols, rows); oGL.uniform2f(oU.uCell, cell * oDpr, cell * 1.25 * oDpr); oGL.uniform2f(oU.uView, oCv.width, oCv.height);
+      oGL.uniform1f(oU.uTint, tint); oGL.uniform1f(oU.uM, m); oGL.uniform1f(oU.uSettle, settle); oGL.uniform1f(oU.uSeed, Math.random() * 97);
+      oGL.uniform1f(oU.uHave, have ? 1 : 0);
+      oGL.drawArrays(oGL.TRIANGLE_STRIP, 0, 4);
+      return;
+    }
+    var cw = cell * oDpr, ch = cell * 1.25 * oDpr;   /* 2D fallback: the original drawing, unchanged */
     oG.fillStyle = '#000'; oG.fillRect(0, 0, oCv.width, oCv.height);
     oG.font = '500 ' + (cell * 1.12 * oDpr).toFixed(1) + 'px "JetBrains Mono", ui-monospace, monospace'; oG.textBaseline = 'top';
     for (var y = 0; y < rows; y++) {
@@ -188,7 +272,7 @@
       }
     }
   }
-  function oStart() { if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); } if (oOn) { play(oVid); } }
+  function oStart() { if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); } if (oOn) { play(oAsc); if (sharpAsked) { play(oVid); } } }
 
   /* ---------------------------------------------------------------- 4 selected work: wall of reels, all playing, lens in WebGL */
   var mosaicSec = $('.mosaic'), mosaic = $('.mosaic__grid');
@@ -579,7 +663,7 @@
         if (e.target === long && e.isIntersecting) { wake(lVid); }
         if (e.target === hero) { heroOn = e.isIntersecting; if (heroOn) { play(heroVids[heroStep]); var n1 = heroVids[(heroStep + 1) % heroVids.length]; if (n1 && !n1.getAttribute('src') && n1.dataset.src) { wake(n1); n1.preload = 'auto'; n1.src = n1.dataset.src; n1.load(); } } else { pause(heroVids[heroStep]); } }
         if (e.target === film && fVid) { if (e.isIntersecting) { play(fVid); } else { pause(fVid); } }
-        if (e.target === opening) { oOn = e.isIntersecting; if (oOn) { oStart(); } else { pause(oVid); } }
+        if (e.target === opening) { oOn = e.isIntersecting; if (oOn) { oStart(); } else { pause(oVid); pause(oAsc); } }
         if (e.target === mosaicSec && LENS) { if (e.isIntersecting) { LENS.start(); } else { LENS.stop(); } }
         if (e.target === long && lVid) { if (e.isIntersecting) { play(lVid); } else { pause(lVid); } }
         if (e.target === drum) { drumOn = e.isIntersecting; if (drumOn) { drumStart(); } }
@@ -612,7 +696,13 @@
     var lr = long.getBoundingClientRect();
     if (lr.bottom > 0 && lr.top < vh) { longT = clamp((vh - lr.top) / (vh * .95), 0, 1); longGo(); }
     var o = prog(opening);
-    if (o.on) { oT = Math.min(1, o.p * Math.max(1, opening.offsetHeight - vh) / (vh * (PHONE ? .9 : 1.3))); if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); } }
+    if (o.on) {
+      var oSpan = Math.max(1, opening.offsetHeight - vh), oY = Math.max(0, -opening.getBoundingClientRect().top);
+      oT = Math.min(1, Math.min(oY, oSpan) / (vh * (PHONE ? .9 : 1.3))); if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); }
+      /* hand-over: over the last half screen of the hold (and a little after it lets go) the video becomes a card on paper */
+      var ox = clamp((oY - (oSpan - vh * .5)) / (vh * .8), 0, 1); ox = ox < .5 ? 4 * ox * ox * ox : 1 - Math.pow(-2 * ox + 2, 3) / 2;
+      if (ox !== oExit) { oExit = ox; oStick.style.setProperty('--ex', ox.toFixed(4)); }
+    }
     if (!PHONE) {
       var pr = prog(process);
       if (pr.on) { process.style.setProperty('--pp', pr.p.toFixed(4)); dialPaint(pr.p); setProc(Math.min(procSteps.length - 1, Math.floor(pr.p * procSteps.length * .999))); }
@@ -803,7 +893,7 @@
     if (started) { return; } started = true;
     setStep(0); fitAll(); update(); oStart();
   }
-  function endIntro() { if (introDone) { return; } introDone = true; settle = 1; decodeTo(dLen); tLive.textContent = TL; oSkip.classList.add('gone'); }
+  function endIntro() { if (introDone) { return; } introDone = true; settle = 1; decodeTo(dLen); tLive.textContent = TL; oSkip.classList.add('gone'); setTimeout(wantSharp, 2500); }
   function runIntro() {
     var t0 = performance.now(), sp = PHONE ? .75 : 1;
     oSkip.addEventListener('click', endIntro);
@@ -821,4 +911,62 @@
   start();
   if (seen || REDUCE || /[?&]skip/.test(location.search)) { endIntro(); } else { runIntro(); }
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitReady); setTimeout(fitReady, 2500); } else { fitReady(); }
+
+  /* ---------------------------------------------------------------- v52 surprises (2026-12-17) */
+  /* 1 J K L shuttle, like every edit timeline: L plays the page forward (press again: 2x, 4x, 8x), J backwards, K stops.
+       Any wheel, touch, drag or other key hands the scroll back to you. */
+  (function () {
+    var badge = $('.shuttle'), txt = $('.shuttle__txt'), dir = 0, spd = 0, raf = 0, last = 0, hideT = 0, acc = 0;
+    if (!badge) { return; }
+    function show(label, cls) {
+      badge.classList.remove('rev', 'stop'); if (cls) { badge.classList.add(cls); }
+      txt.textContent = label; badge.classList.add('on'); clearTimeout(hideT);
+      if (cls === 'stop') { hideT = setTimeout(function () { badge.classList.remove('on'); }, 900); }
+    }
+    function stop(quiet) { if (!dir) { return; } dir = 0; spd = 0; cancelAnimationFrame(raf); raf = 0; if (quiet) { badge.classList.remove('on'); } else { show('Paused', 'stop'); } }
+    function tick(now) {
+      var dt = last ? Math.min(50, now - last) : 16.7; last = now;
+      acc += dir * spd * innerHeight * .16 * dt / 1000;   /* 1x = a screen every ~6 s */
+      var stepPx = acc | 0; if (stepPx) { acc -= stepPx; scrollBy(0, stepPx); }
+      var end = dir > 0 ? scrollY + innerHeight >= root.scrollHeight - 2 : scrollY <= 0;
+      if (end) { stop(); return; }
+      raf = requestAnimationFrame(tick);
+    }
+    function go(d) {
+      if (dir === d) { spd = Math.min(8, spd * 2); } else { dir = d; spd = 1; }
+      show((d > 0 ? 'Play ' : 'Reverse ') + spd + '×', d < 0 ? 'rev' : '');
+      if (!raf) { last = 0; acc = 0; raf = requestAnimationFrame(tick); }
+    }
+    document.addEventListener('keydown', function (e) {
+      var t = e.target, tag = t && t.tagName;
+      if (e.metaKey || e.ctrlKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) { return; }
+      var k = (e.key || '').toLowerCase();
+      if (k === 'l') { go(1); } else if (k === 'j') { go(-1); } else if (k === 'k') { if (dir) { stop(); } else { show('Paused', 'stop'); } } else { stop(true); }
+    });
+    ['wheel', 'touchstart', 'mousedown'].forEach(function (ev) { addEventListener(ev, function () { stop(true); }, { passive: true }); });
+  })();
+
+  /* 2 the logo's running timecode (time on the page at 25 fps), shown on hover */
+  (function () {
+    var tc = $('.logo__tc'), logo = $('.pill--logo'), t0 = performance.now(), iv = 0;
+    if (!tc || !logo || !matchMedia('(hover: hover)').matches) { return; }
+    function paint() { var f = Math.floor((performance.now() - t0) / 40), s = Math.floor(f / 25); tc.textContent = pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor(s / 60) % 60) + ':' + pad2(s % 60) + ':' + pad2(f % 25); }
+    logo.addEventListener('mouseenter', function () { paint(); iv = setInterval(paint, 40); });
+    logo.addEventListener('mouseleave', function () { clearInterval(iv); });
+  })();
+
+  /* 3 leave the tab and the title keeps rolling */
+  (function () {
+    var title = document.title, msgs = ['▶ Still rolling…', '● Come back, the cut isn’t finished'], k = 0, iv = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { document.title = msgs[0]; iv = setInterval(function () { k = 1 - k; document.title = msgs[k]; }, 2200); }
+      else { clearInterval(iv); document.title = title; }
+    });
+  })();
+
+  /* 4 a hello for anyone who opens the console */
+  try {
+    console.log('%c\n  ███ █▀█ █ █ ███ █▀█ ███\n  ▀▀█ █▀█ █ █ █ ▄ █▀█  █ \n  ███ ▀ ▀ ▀▀▀ ▀▀▀ ▀ ▀  ▀ \n', 'color:#0000c4;font-family:monospace');
+    console.log('%cLooking under the hood? Same here. Say hi: ' + (S.email || '') + '\nTip: press L to play this page, J to rewind, K to stop.', 'font-family:monospace;color:#555');
+  } catch (eC) {}
 })();

@@ -293,7 +293,12 @@ li.open .faq__a { grid-template-rows: 1fr; }
 .opening { height: 330svh; background: #000; }   /* the earlier transition over the first 130svh of scroll (as live), then ~1 screen of hold */
 .opening__stick { position: sticky; top: 0; height: 100svh; overflow: hidden; background: #000; color: #fff; }
 .opening__vid, .opening__asc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.opening__vid { object-fit: cover; opacity: var(--vid, 0); }
+.opening__vid { object-fit: cover; opacity: var(--vid, 0); background: #000;
+  /* hand-over (v52): the video shrinks into a rounded card and lifts a little while black turns to paper */
+  transform: translateY(calc(var(--ex, 0) * -3svh)) scale(calc(1 - var(--ex, 0) * .2));
+  border-radius: calc(22px * var(--ex, 0) / (1 - var(--ex, 0) * .2)); }
+.opening__paper { position: absolute; inset: 0; opacity: var(--ex, 0); pointer-events: none; }
+.opening__paper::before { opacity: calc(var(--ex, 0) * 1.2 - .2); }
 .opening__asc { opacity: calc(1 - var(--vid, 0)); }
 .opening__shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.74), rgba(0,0,0,.12) 64%); opacity: calc(1 - var(--op, 0) * 2.2); pointer-events: none; }
 .opening__center { position: absolute; left: 50%; top: 50%; width: min(92vw, 880px); transform: translate(-50%, calc(-50% - var(--op, 0) * 30vh)); display: grid; justify-items: center; gap: 18px; text-align: center; z-index: 30; opacity: calc(1 - var(--op, 0) * 2.4); }
@@ -481,3 +486,21 @@ li.open .faq__a { grid-template-rows: 1fr; }
 /* scrambles type over a hidden copy of the final text, so nothing around them shifts */
 .scr__ghost { position: relative; display: inline-block; visibility: hidden; }
 .scr__live { visibility: visible; position: absolute; left: 0; top: 0; white-space: pre; }
+
+/* ------------------------------------------------------------------ v52 surprises (2026-12-17) */
+/* the logo shows a running timecode (time on the page, 25 fps) on hover, like a viewer's TC readout */
+.pill--logo { position: relative; }
+.logo__tc { display: none; font: 500 11px/1 var(--mono); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .pill--logo:hover .logo__name { display: none; } .pill--logo:hover .logo__tc { display: inline; } .pill--logo:hover .mark { animation: rec 1s steps(2) infinite; } }
+@keyframes rec { 50% { opacity: .25; } }
+/* J K L shuttle: editors' keys scroll the page like a timeline; the badge shows direction + speed */
+.shuttle { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 90; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 12px; border-radius: 99px;
+  background: var(--blue); color: #fff; font-size: 11px; letter-spacing: .02em; pointer-events: none; opacity: 0; transform: translate(-50%, 10px) scale(.96); transition: opacity .35s var(--out), transform .45s var(--out); }
+.shuttle.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.shuttle__icon { width: 10px; height: 10px; background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%); transition: transform .3s var(--out); }
+.shuttle.rev .shuttle__icon { transform: scaleX(-1); }
+.shuttle.stop .shuttle__icon { clip-path: none; background: linear-gradient(90deg, #fff 0 34%, transparent 34% 66%, #fff 66%); }
+.shuttle__txt { font-variant-numeric: tabular-nums; }
+.jkl-hint { color: inherit; opacity: .7; }
+.jkl-hint kbd { font: inherit; display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; margin: 0 1px; }
+@media (hover: none), (max-width: 700px) { .jkl-hint { display: none; } }

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/v51.css?v=54">
+  <link rel="stylesheet" href="css/v51.css?v=55">
 </head>
 <body>
   <!-- v51 (2026-12-14): Content Architecture ASCII showreel is the first page (replaces the Elliot ring, the hand-drawn S and
@@ -32,7 +32,7 @@
 
 
   <header class="top">
-    <a class="pill pill--logo" href="#top" aria-label="Back to top"><i class="mark"></i><span data-site="name"></span><sup>®</sup></a>
+    <a class="pill pill--logo" href="#top" aria-label="Back to top"><i class="mark"></i><span class="logo__name" data-site="name"></span><span class="logo__tc" aria-hidden="true">00:00:00:00</span><sup>®</sup></a>
     <div class="top__right">
       <button class="pill pill--light js-menu" type="button" aria-expanded="false"><i class="burger"></i>Menu</button>
       <a class="pill pill--dark" href="#contact">Let's talk</a>
@@ -61,6 +61,7 @@
          it and my name decodes; scrolling makes the characters finer, gives them colour and resolves them into the video -->
     <section class="opening" data-name="Hello">
       <div class="opening__stick">
+        <div class="opening__paper grid-bg" aria-hidden="true"></div>
         <video class="opening__vid" muted loop playsinline preload="none" aria-hidden="true"></video>
         <canvas class="opening__asc" aria-hidden="true"></canvas>
         <div class="opening__shade" aria-hidden="true"></div>
@@ -230,8 +231,10 @@
         <p class="card__word" aria-hidden="true">SAUGAT</p>
         <footer class="card__foot mono">
           <span>© <span class="year"></span> <span data-site="fullName"></span> · Edited in <span data-site="location"></span></span>
+          <span class="jkl-hint">Editor? Press <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> to shuttle this page</span>
           <a href="#top">Back to top ↑</a>
         </footer>
+
       </div>
     </section>
   </main>
@@ -249,9 +252,10 @@
     <p class="lightbox__cap mono"></p>
   </div>
 
+  <div class="shuttle mono" aria-hidden="true"><i class="shuttle__icon"></i><span class="shuttle__txt"></span></div>
   <script src="content.js?v=52"></script>
   <script src="works.js?v=52"></script>
   <script src="assets/atlas/atlas.js?v=51"></script>
-  <script src="js/v51.js?v=53"></script>
+  <script src="js/v51.js?v=55"></script>
 </body>
 </html>

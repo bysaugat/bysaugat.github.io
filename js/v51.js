@@ -1029,7 +1029,7 @@
     addEventListener('keydown', function (e) { if (e.key === 'Escape' && !crashEl.hidden) { closeCrash(false); } });
   }
   (function () {
-    var cuts = [], SKIP = 'a, button, video, input, textarea, select, label, summary, details, [data-cursor], .tile, .phone, .lut, .rbar, .crash, .lightbox, .menu, .dock, .drum, .faq, .nav, header.top';
+    var cuts = [], SKIP = 'a, button, video, input, textarea, select, label, summary, details, [data-cursor], .tile, .phone, .rbar, .crash, .lightbox, .menu, .dock, .drum, .faq, .nav, header.top';
     document.addEventListener('click', function (e) {
       if (e.button !== 0 || e.defaultPrevented || (e.target.closest && e.target.closest(SKIP)) || !$('.lightbox').hidden) { return; }
       var sel = window.getSelection && getSelection(); if (sel && String(sel).length) { return; }
@@ -1044,65 +1044,118 @@
     });
   })();
 
-  /* 3 media offline (v57): the first time the featured film fills the screen the picture tears like a corrupt file and
-       freezes on the red "Media offline" slate. A cursor glides in, right-clicks, picks Link media…, tries FINAL.mov,
-       FINAL_v2.mov, FINAL_REAL.mov, finds FINAL_v7_REAL_final_(2).mov and relinks: the film rebuilds out of characters
-       and plays on. ~5 s, once a visit. Scroll away mid-gag and it cleans up at once. */
+  /* 3 media offline (v58): the first time the featured film fills the screen the picture tears like a corrupt file,
+       then the camera pulls back: the film was the viewer of a DaVinci Resolve Edit page all along, showing the red
+       "Media Offline" frame, its clip red in the timeline. A cursor right-clicks the clip, Relink Clips…, the Relink Media
+       dialog runs a Disk Search (FINAL.mov, FINAL_v2.mov, FINAL_REAL.mov… FINAL_v7_REAL_final_(2).mov ✓), the clip turns
+       blue, play is pressed and the camera pushes back into the viewer: the film plays on. ~6 s, once a visit.
+       Scroll away mid-gag and it cleans up at once. */
   var offDone = false;
   function mediaOffline() {
     if (offDone || REDUCE || !fVid || !fw) { return; } offDone = true;
     var box = $('.film__player'); if (!box) { return; }
-    var touch = matchMedia('(hover: none)').matches;
+    var touch = matchMedia('(hover: none)').matches, NAME = 'FINAL_v7_REAL_final_(2).mov';
+    function ic(d, c) { return '<i' + (c ? ' class="' + c + '"' : '') + '><svg viewBox="0 0 16 16"><path d="' + d + '"/></svg></i>'; }
+    var PAGES = [['Media', 'M2 3h12v10H2zM3.5 4.5v7h9v-7z'], ['Cut', 'M2 4h7v2H2zM10 4h4v2h-4zM2 8h4v2H2zM7 8h7v2H7zM2 12h12v1.5H2z'],
+      ['Edit', 'M2 3h6v2.2H2zM9 3h5v2.2H9zM2 7h9v2.2H2zM2 11h4v2.2H2zM7 11h7v2.2H7z'], ['Fusion', 'M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zm0 3a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7z'],
+      ['Color', 'M8 1.5a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4zM4.8 7.6a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4zM11.2 7.6a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4z'],
+      ['Fairlight', 'M2 6h1.8v4H2zM5 3h1.8v10H5zM8 5h1.8v6H8zM11 2h1.8v12H11z'], ['Deliver', 'M8 1.5l5.5 6.5H10v6.5H6V8H2.5z']];
+    var pages = PAGES.map(function (p) { return '<span' + (p[0] === 'Edit' ? ' class="on"' : '') + '><svg viewBox="0 0 16 16"><path d="' + p[1] + '"/></svg><b>' + p[0] + '</b></span>'; }).join('');
     var o = el('div', 'moff' + (touch ? ' moff--touch' : '')); o.setAttribute('aria-hidden', 'true');
     o.innerHTML = '<canvas class="moff__tear"></canvas>' +
-      '<div class="moff__slate"><b class="moff__t">Media offline</b><span class="moff__f mono">FINAL_v7_REAL_final_(2).mov</span></div>' +
-      '<div class="moff__menu mono"><i>Replace with clip</i><i>Make offline…</i><i class="moff__hit">Link media…</i><i>Reveal in Finder</i></div>' +
-      '<div class="moff__dlg"><div class="moff__bar mono"><i></i><i></i><i></i><span>Link media · 1 clip offline</span></div>' +
-      '<ol class="moff__list mono"><li>FINAL.mov<em>no match</em></li><li>FINAL_v2.mov<em>no match</em></li><li>FINAL_REAL.mov<em>no match</em></li><li>FINAL_v7_REAL_final_(2).mov<em>100 % match</em></li></ol>' +
-      '<div class="moff__foot mono"><span>Searching ~/Projects/Client/Exports</span><b class="moff__ok">Relink</b></div></div>' +
+      '<div class="dv">' +
+        '<div class="dv__top"><span class="dv__tools"><span>Media Pool</span><span>Effects</span><span>Edit Index</span><span>Sound Library</span></span><b>Client_Film_FINAL</b><span class="dv__tools"><span>Mixer</span><span>Metadata</span><span>Inspector</span></span></div>' +
+        '<div class="dv__mid">' +
+          '<div class="dv__pool"><p>Master</p><div class="dv__grid">' +
+            '<figure class="dv__clip"><i></i><figcaption>A001_C014.mov</figcaption></figure>' +
+            '<figure class="dv__clip t2"><i></i><figcaption>Interview_B.mov</figcaption></figure>' +
+            '<figure class="dv__clip off"><i>!</i><figcaption>' + NAME + '</figcaption></figure>' +
+            '<figure class="dv__clip au"><i></i><figcaption>Music_bed.wav</figcaption></figure>' +
+          '</div></div>' +
+          '<div class="dv__view"><div class="dv__vh"><span>' + NAME + '</span><b class="dv__tc">01:00:12:04</b></div>' +
+            '<div class="dv__stage"><div class="dv__frame"><b class="dv__off">Media Offline</b></div></div>' +
+            '<div class="dv__tp">' + ic('M3 3h1.6v10H3zM13 3v10L5.6 8z') + ic('M12 3v10L4 8z') + ic('M4 4h8v8H4z') + ic('M4 3v10l8.5-5z', 'dv__play') + ic('M11.4 3H13v10h-1.6zM3 3v10l7.4-5z') + '</div></div>' +
+        '</div>' +
+        '<div class="dv__tl"><span class="dv__hd"></span><div class="dv__rul"><span style="left:0">01:00:00:00</span><span style="left:25%">01:00:06:00</span><span style="left:50%">01:00:12:00</span><span style="left:75%">01:00:18:00</span></div>' +
+          '<span class="dv__hd">V1</span><div class="dv__lane"><i class="dv__c v" style="left:1%;width:20.6%">A001_C014.mov</i><i class="dv__c v" style="left:21.8%;width:18.6%">Interview_B.mov</i><i class="dv__c v off" style="left:40.6%;width:24%">' + NAME + '</i><i class="dv__c v" style="left:64.8%;width:23%">A001_C022.mov</i></div>' +
+          '<span class="dv__hd">A1</span><div class="dv__lane"><i class="dv__c a" style="left:1%;width:39.4%">Interview_B.wav</i><i class="dv__c a" style="left:40.6%;width:47.2%">' + NAME + '</i></div>' +
+          '<span class="dv__hd">A2</span><div class="dv__lane"><i class="dv__c a" style="left:1%;width:86.8%">Music_bed.wav</i></div>' +
+          '<i class="dv__phd"></i></div>' +
+        '<div class="dv__pages"><span class="dv__brand">DaVinci Resolve 20</span><div class="dv__pg">' + pages + '</div><span></span></div>' +
+      '</div>' +
+      '<div class="moff__menu"><i>Cut</i><i>Copy</i><i class="dim">Paste</i><hr><i>Disable Clip</i><i class="moff__hit">Relink Clips…</i><i>Reveal in Media Pool</i><hr><i>Clip Attributes…</i></div>' +
+      '<div class="moff__dlg"><div class="moff__bar">Relink Media</div><div class="moff__body"><p>1 clip is offline. Pick its folder or search the disks.</p>' +
+        '<div class="moff__fold"><span>/Volumes/Client SSD/Exports</span><em>1 missing</em></div>' +
+        '<ol class="moff__list"><li><span>FINAL.mov</span><em>no match</em></li><li><span>FINAL_v2.mov</span><em>no match</em></li><li><span>FINAL_REAL.mov</span><em>no match</em></li><li><span>' + NAME + '</span><em>found</em></li></ol>' +
+        '<div class="moff__prog"><i></i></div></div>' +
+        '<div class="moff__foot"><b>Cancel</b><b>Locate</b><b class="moff__go">Disk Search</b></div></div>' +
       '<i class="moff__cur"><svg viewBox="0 0 24 24"><path d="M5 2.5v17.2l4.4-4.1 2.9 6.6 3-1.3-2.9-6.5h6.1z"/></svg></i>';
     box.appendChild(o);
-    var W = box.clientWidth, H = box.clientHeight, cur = $('.moff__cur', o), menu = $('.moff__menu', o), rows = $$('.moff__list li', o);
-    /* the frozen frame: the tear is drawn from it, and the relink rebuilds it out of characters */
-    var snap = document.createElement('canvas'), shot = null, sw = Math.min(640, W), sh = Math.round(sw * H / W);
+    var W = box.clientWidth, H = box.clientHeight, dv = $('.dv', o), frame = $('.dv__frame', o), cur = $('.moff__cur', o), menu = $('.moff__menu', o), rows = $$('.moff__list li', o);
+    /* the frozen frame: the tear is drawn from it (cropped like the player), and the viewer shows it whole once relinked */
+    var snap = document.createElement('canvas'), sw = Math.min(640, W), sh = Math.round(sw * H / W), shot = null;
     snap.width = sw; snap.height = sh;
     try {
       var sg = snap.getContext('2d'), vw = fVid.videoWidth || 16, vhh = fVid.videoHeight || 9, sr = sw / sh, cx = vw, cy = vhh, ox = 0, oy = 0;
       if (vw / vhh > sr) { cx = vhh * sr; ox = (vw - cx) / 2; } else { cy = vw / sr; oy = (vhh - cy) / 2; }
-      sg.drawImage(fVid, ox, oy, cx, cy, 0, 0, sw, sh); shot = snap.toDataURL('image/jpeg', .8);
+      sg.drawImage(fVid, ox, oy, cx, cy, 0, 0, sw, sh);
+      var full = document.createElement('canvas'); full.width = 640; full.height = Math.round(640 * vhh / vw);
+      full.getContext('2d').drawImage(fVid, 0, 0, full.width, full.height); shot = full.toDataURL('image/jpeg', .82);
     } catch (eS) { shot = null; }
     var tear = $('.moff__tear', o), tg = tear.getContext('2d'); tear.width = sw; tear.height = sh;
+    /* the push: a transform that makes the viewer's frame cover the whole player, so pulling back from it to "none"
+       reads as the camera leaving the film and finding the Resolve window around it */
+    function push(on) {
+      if (!on) { dv.style.transform = 'none'; return; }
+      var a = o.getBoundingClientRect(), f = frame.getBoundingClientRect(); if (!f.width || !a.width) { return; }
+      var k = o.clientWidth / a.width, s = Math.max(a.width / f.width, a.height / f.height);
+      var tx = ((a.width - f.width * s) / 2 - (f.left - a.left) * s) * k, ty = ((a.height - f.height * s) / 2 - (f.top - a.top) * s) * k;
+      dv.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
+    }
     function rel(n) { var a = o.getBoundingClientRect(), b = n.getBoundingClientRect(); return [(b.left - a.left + b.width * .5) / a.width * 100, (b.top - a.top + b.height * .55) / a.height * 100]; }
+    function relDv(n) {   /* inside the Resolve window: from its untransformed layout, so the aim holds while the camera still moves */
+      var x = 0, y = 0, e = n, w = n.offsetWidth || n.getBoundingClientRect().width, h = n.offsetHeight || n.getBoundingClientRect().height;
+      while (e && e !== dv) { x += e.offsetLeft || 0; y += e.offsetTop || 0; e = e.offsetParent; }
+      return [(x + w * .5) / dv.offsetWidth * 100, (y + h * .55) / dv.offsetHeight * 100];
+    }
     function at(p) { cur.style.left = p[0].toFixed(2) + '%'; cur.style.top = p[1].toFixed(2) + '%'; }
     function press() { cur.classList.remove('down'); void cur.offsetWidth; cur.classList.add('down'); }
+    var clip = $('.dv__c.off', o), hit = $('.moff__hit', o), go = $('.moff__go', o), playB = $('.dv__play', o);
     var steps = [
       [0, function () { pause(fVid); o.classList.add('is-tear'); }],
-      [420, function () { o.classList.remove('is-tear'); o.classList.add('is-slate'); }],
-      [950, function () { at([92, 96]); o.classList.add('is-cur'); }],
-      [1010, function () { at([54, 58]); }],
-      [1650, function () {   /* the menu opens at the cursor, kept inside the frame (it opens upward or leftward near an edge) */
+      [400, function () {   /* start pushed in on the red frame, then pull back to the whole Edit page */
+        o.classList.add('is-snap'); push(true); o.classList.remove('is-tear'); o.classList.add('is-dv'); root.classList.add('is-moff');
+        void dv.offsetWidth; o.classList.remove('is-snap'); setTimeout(function () { push(false); }, 380); }],
+      [1650, function () { at([97, 99]); o.classList.add('is-cur'); }],
+      [1700, function () { at(relDv(clip)); }],
+      [2350, function () {   /* right-click: the menu opens at the cursor, kept inside the frame */
         press(); var ow = o.clientWidth, oh = o.clientHeight, mw = menu.offsetWidth + 8, mh = menu.offsetHeight + 8;
-        var mx = parseFloat(cur.style.left) / 100 * ow, my = parseFloat(cur.style.top) / 100 * oh;
-        menu.style.left = (mx + mw > ow - 6 ? mx - mw : mx) + 'px'; menu.style.top = Math.max(4, my + mh > oh - 6 ? my - mh : my) + 'px';
-        menu.style.transformOrigin = (mx + mw > ow - 6 ? '100% ' : '0 ') + (my + mh > oh - 6 ? '100%' : '0'); o.classList.add('is-menu'); }],
-      [2000, function () { at(rel($('.moff__hit', o))); }],
-      [2350, function () { $('.moff__hit', o).classList.add('on'); press(); }],
-      [2550, function () { o.classList.remove('is-menu'); o.classList.add('is-dlg'); }],
-      [2800, function () { rows[0].className = 'try'; }],
-      [3000, function () { rows[0].className = 'no'; rows[1].className = 'try'; }],
-      [3200, function () { rows[1].className = 'no'; rows[2].className = 'try'; }],
-      [3400, function () { rows[2].className = 'no'; rows[3].className = 'yes'; }],
-      [3500, function () { at(rel($('.moff__ok', o))); }],
-      [3900, function () { press(); $('.moff__ok', o).classList.add('on'); }],
-      [4100, function () { relink(true); }]
+        var mx = parseFloat(cur.style.left) / 100 * ow, my = parseFloat(cur.style.top) / 100 * oh, lft = mx + mw > ow - 6, up = my + mh > oh - 6;
+        menu.style.left = clamp(lft ? mx - mw : mx + 4, 4, ow - mw) + 'px'; menu.style.top = clamp(up ? my - mh : my + 4, 4, oh - mh) + 'px';
+        menu.style.transformOrigin = (lft ? '100% ' : '0 ') + (up ? '100%' : '0'); o.classList.add('is-menu'); }],
+      [2650, function () { at(rel(hit)); }],
+      [3050, function () { hit.classList.add('on'); press(); }],
+      [3250, function () { o.classList.remove('is-menu'); o.classList.add('is-dlg'); }],
+      [3500, function () { at(rel(go)); }],
+      [3900, function () { press(); go.classList.add('on'); o.classList.add('is-search'); }],
+      [4050, function () { go.classList.remove('on'); rows[0].className = 'try'; }],
+      [4250, function () { rows[0].className = 'no'; rows[1].className = 'try'; }],
+      [4450, function () { rows[1].className = 'no'; rows[2].className = 'try'; }],
+      [4650, function () { rows[2].className = 'no'; rows[3].className = 'yes'; o.classList.add('is-found'); }],
+      [5150, function () {   /* relinked: the clip turns blue, the viewer and the pool thumbnail get the picture back */
+        o.classList.remove('is-dlg'); o.classList.add('is-fixed');
+        if (shot) { frame.style.backgroundImage = 'url(' + shot + ')'; $('.dv__clip.off i', o).style.backgroundImage = 'url(' + shot + ')'; } }],
+      [5350, function () { at(relDv(playB)); }],
+      [5750, function () { press(); playB.classList.add('on'); }],
+      [5900, function () { o.classList.remove('is-cur'); push(true); }],   /* push back into the viewer: it covers the player again */
+      [6750, function () { relink(true); }]
     ];
     var t0 = performance.now(), k = 0, over = false;
     function relink(nice) {
       if (over) { return; } over = true;
-      if (nice && shot) { asciiReveal(box, shot, { dur: 1100, bg: '#d0021b', hot: '#ffffff' }); }
-      setTimeout(function () { o.classList.add('is-out'); }, nice ? 160 : 0); play(fVid);
-      if (nice) { setTimeout(function () { toast('Relinked 1 of 1 clips · I fix these before you ever see them'); }, 500); }
-      setTimeout(function () { if (o.parentNode) { o.parentNode.removeChild(o); } }, nice ? 700 : 300);
+      o.classList.add('is-out'); root.classList.remove('is-moff'); play(fVid);
+      if (nice) { setTimeout(function () { toast('Relinked 1 of 1 clips · I fix these before you ever see them'); }, 300); }
+      setTimeout(function () { if (o.parentNode) { o.parentNode.removeChild(o); } }, nice ? 600 : 300);
     }
     (function f(now) {
       if (over) { return; }
@@ -1116,26 +1169,11 @@
           tg.drawImage(snap, 0, y, sw, h, dx, y, sw, h);
           if (b % 3 === 0) { tg.fillStyle = Math.random() < .5 ? 'rgba(255,0,60,.35)' : 'rgba(0,220,255,.3)'; tg.fillRect(0, y, sw, h * .4); }
         }
-        if (Math.random() < .25) { tg.fillStyle = '#d0021b'; tg.fillRect(0, Math.random() * sh, sw, 3 + Math.random() * 10); }
+        if (Math.random() < .25) { tg.fillStyle = '#c4161c'; tg.fillRect(0, Math.random() * sh, sw, 3 + Math.random() * 10); }
       }
       requestAnimationFrame(f);
     })(t0);
   }
-
-  /* 4 the LUT chip: grade every reel on the page with one click */
-  (function () {
-    var chip = $('.lut'), name = $('.lut__name'), op = $('.opening'), k = 0,
-      LUTS = [['', 'Rec.709'], ['vivid', 'Vivid'], ['bleach', 'Bleach bypass'], ['mono', 'Mono'], ['neg', 'Negative']];
-    if (!chip) { return; }
-    chip.addEventListener('click', function () {
-      k = (k + 1) % LUTS.length; root.setAttribute('data-lut', LUTS[k][0]); name.textContent = LUTS[k][1];
-      chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop');
-      if (k === 0) { toast('Back to Rec.709 · the grade I’d ship'); }
-    });
-    var st = false;
-    function show() { st = false; chip.classList.toggle('on', scrollY > op.offsetHeight - innerHeight * .6); }
-    addEventListener('scroll', function () { if (!st) { st = true; requestAnimationFrame(show); } }, { passive: true }); show();
-  })();
 
   /* 5 old habits: ⌘S / Ctrl+S "saves the project", ⌘Z has nothing to undo */
   document.addEventListener('keydown', function (e) {

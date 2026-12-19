@@ -770,6 +770,7 @@
     film.style.setProperty('--fu', outQuint(clamp((p - .04) / .4, 0, 1)).toFixed(4));   /* rise + come upright */
     film.style.setProperty('--fg', inOut(clamp((p - .24) / .46, 0, 1)).toFixed(4));
     film.style.setProperty('--fx', outQuint(clamp((p - .8) / .2, 0, 1)).toFixed(4));
+    if (p > .3 && !offImg) { offImg = new Image(); offImg.src = 'assets/hero/media-offline.jpg'; }   /* the real Media Offline frame, ready before the gag */
     if (p > .6 && p < .8 && filmT > .6 && filmT < .8 && fVid && !fVid.paused && fVid.readyState >= 3) { mediaOffline(); }   /* the film has just filled the screen */
   }
   function filmTick() {
@@ -1050,7 +1051,7 @@
        dialog runs a Disk Search (FINAL.mov, FINAL_v2.mov, FINAL_REAL.mov… FINAL_v7_REAL_final_(2).mov ✓), the clip turns
        blue, play is pressed and the camera pushes back into the viewer: the film plays on. ~6 s, once a visit.
        Scroll away mid-gag and it cleans up at once. */
-  var offDone = false;
+  var offDone = false, offImg = null;
   function mediaOffline() {
     if (offDone || REDUCE || !fVid || !fw) { return; } offDone = true;
     var box = $('.film__player'); if (!box) { return; }
@@ -1061,10 +1062,6 @@
       ['Color', 'M8 1.5a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4zM4.8 7.6a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4zM11.2 7.6a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4z'],
       ['Fairlight', 'M2 6h1.8v4H2zM5 3h1.8v10H5zM8 5h1.8v6H8zM11 2h1.8v12H11z'], ['Deliver', 'M8 1.5l5.5 6.5H10v6.5H6V8H2.5z']];
     var pages = PAGES.map(function (p) { return '<span' + (p[0] === 'Edit' ? ' class="on"' : '') + '><svg viewBox="0 0 16 16"><path d="' + p[1] + '"/></svg><b>' + p[0] + '</b></span>'; }).join('');
-    var OFFSVG = '<svg class="dv__off" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">' +
-      '<path d="M800 279L694 452H906z" fill="#f6a08c" stroke="#f6a08c" stroke-width="24" stroke-linejoin="round"/>' +
-      '<rect x="790" y="318" width="20" height="96" rx="10" fill="#7d0a10"/><circle cx="800" cy="436" r="12" fill="#7d0a10"/>' +
-      '<text x="800" y="636" text-anchor="middle" textLength="680" lengthAdjust="spacingAndGlyphs" fill="#f6a08c" font-size="94" font-weight="500">Media Offline</text></svg>';
     var o = el('div', 'moff' + (touch ? ' moff--touch' : '')); o.setAttribute('aria-hidden', 'true');
     o.innerHTML = '<canvas class="moff__tear"></canvas>' +
       '<div class="dv">' +
@@ -1073,11 +1070,11 @@
           '<div class="dv__pool"><p>Master</p><div class="dv__grid">' +
             '<figure class="dv__clip"><i></i><figcaption>A001_C014.mov</figcaption></figure>' +
             '<figure class="dv__clip t2"><i></i><figcaption>Interview_B.mov</figcaption></figure>' +
-            '<figure class="dv__clip off"><i>' + OFFSVG + '</i><figcaption>' + NAME + '</figcaption></figure>' +
+            '<figure class="dv__clip off"><i></i><figcaption>' + NAME + '</figcaption></figure>' +
             '<figure class="dv__clip au"><i></i><figcaption>Music_bed.wav</figcaption></figure>' +
           '</div></div>' +
           '<div class="dv__view"><div class="dv__vh"><span>' + NAME + '</span><b class="dv__tc">01:00:12:04</b></div>' +
-            '<div class="dv__stage"><div class="dv__frame">' + OFFSVG + '</div></div>' +
+            '<div class="dv__stage"><div class="dv__frame"></div></div>' +
             '<div class="dv__tp">' + ic('M3 3h1.6v10H3zM13 3v10L5.6 8z') + ic('M12 3v10L4 8z') + ic('M4 4h8v8H4z') + ic('M4 3v10l8.5-5z', 'dv__play') + ic('M11.4 3H13v10h-1.6zM3 3v10l7.4-5z') + '</div></div>' +
         '</div>' +
         '<div class="dv__tl"><span class="dv__hd"></span><div class="dv__rul"><span style="left:0">01:00:00:00</span><span style="left:25%">01:00:06:00</span><span style="left:50%">01:00:12:00</span><span style="left:75%">01:00:18:00</span></div>' +

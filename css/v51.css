@@ -546,13 +546,11 @@ html.reboot body::after { background: #000; animation: reboot .7s cubic-bezier(.
 .crash__btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 22px 22px; }
 .crash__btns .pill { cursor: pointer; border: 0; font: inherit; }
 
-/* 3 media offline (v57): tear → red slate → a cursor relinks it through a context menu and a dialog */
+/* 3 media offline (v57; v61 no tear): cut to his red Media Offline frame → a cursor relinks it through a context menu and a dialog */
 .moff { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; container-type: size; transition: opacity .45s var(--out);
   font: 400 clamp(8px, 1.45cqh, 13px)/1.25 var(--sans); color: var(--ink); letter-spacing: 0; text-align: left; }
 html.is-moff header.top, html.is-moff .dock { opacity: 0; pointer-events: none; transition: opacity .3s; }
 .moff.is-out { opacity: 0; }
-.moff__tear { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.moff.is-tear .moff__tear { opacity: 1; }
 /* the Resolve Edit page, in the site's own look: paper panels, ink hairlines, mono labels, one blue accent */
 .dv { position: absolute; inset: 0; display: grid; grid-template-rows: 2.3em 1fr 31% 2.9em; background: var(--paper); color: var(--ink); opacity: 0; transform-origin: 0 0; will-change: transform;
   transition: transform .8s cubic-bezier(.72, 0, .18, 1), opacity .12s; }
@@ -698,3 +696,44 @@ html.is-moff header.top, html.is-moff .dock { opacity: 0; pointer-events: none; 
 /* browsers without svh: the same layout in vh */
 @supports not (height: 1svh) { .film { --fh1: 100vh; --fy0: 22vh; } .hero { --phone-w: min(calc(var(--cw) * 1.6), 320px, calc(66vh / 1.725)); } }
 @supports not (height: 1svh) { @media (max-width: 760px) { .film { --fy0: 18vh; } .hero { --phone-w: min(calc(var(--cw) * 1.9), calc(52vh / 1.725)); } } }
+
+/* v61 (2026-12-19) more surprises */
+/* the phone's Instagram safe zones (click / tap the phone) */
+.phone { cursor: pointer; }
+.safe { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .35s var(--out); color: #fff;
+  font: 500 clamp(7px, calc(var(--phone-w) * .036), 10px)/1.1 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.phone.is-safe .safe { opacity: 1; }
+.safe i, .io i { font-style: normal; }
+.safe i { position: absolute; display: block; background: repeating-linear-gradient(135deg, rgba(0, 0, 196, .5) 0 4px, rgba(0, 0, 196, .2) 4px 9px); }
+.safe b { position: absolute; left: 6px; bottom: 6px; padding: 3px 5px; border-radius: 4px; background: var(--blue); font-weight: 500; white-space: nowrap; }
+.safe__top { left: 0; right: 0; top: 0; height: 14%; }
+.safe__bot { left: 0; right: 0; bottom: 0; height: 30%; }
+.safe__bot b { top: 6px; bottom: auto; }
+.safe__rail { right: 0; width: 15%; top: 40%; bottom: 30%; }
+.safe__rail b { left: 50%; transform: translateX(-50%); }
+.safe__box { left: 6%; right: 15%; top: 14%; bottom: 30%; background: none !important; border: 1px dashed rgba(255, 255, 255, .9); border-radius: 4px; }
+.safe__box b { top: 6px; bottom: auto; background: rgba(17, 17, 17, .72); }
+/* idle "no signal" screensaver */
+.ss { position: fixed; inset: 0; z-index: 94; pointer-events: none; opacity: 0; transition: opacity .45s; background: rgba(205, 204, 199, .9); }
+.ss.on { opacity: 1; }
+.ss__logo { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 6px; padding: 14px 26px 12px; border: 1.5px solid currentColor; border-radius: 999px; color: var(--blue); will-change: transform; transition: color .15s; }
+.ss__logo b { font: 600 clamp(30px, 5vw, 58px)/.9 var(--sans); letter-spacing: -.055em; }
+.ss__logo span { font-size: 9.5px; letter-spacing: .14em; }
+.ss__logo.corner { animation: ssCorner .7s var(--out); }
+@keyframes ssCorner { 30% { scale: 1.14; } }
+.ss__tip { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); color: var(--grey); white-space: nowrap; }
+/* dropped-frames chip under the render bar */
+.drop { position: fixed; left: 50%; top: 16px; z-index: 61; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 13px; border-radius: 99px; background: var(--ink); color: #fff;
+  font-size: 10.5px; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, -8px); transition: opacity .25s, transform .4s var(--out); }
+.drop.on { opacity: 1; transform: translate(-50%, 0); }
+.drop i { width: 7px; height: 7px; border-radius: 50%; background: #d62026; animation: blink .5s steps(1) infinite; }
+@media (max-width: 700px) { .drop { font-size: 9.5px; max-width: calc(100vw - 24px); } }
+/* selected text gets In / Out brackets and a caption duration */
+.io { position: fixed; inset: 0; z-index: 62; pointer-events: none; }
+.io i { position: absolute; width: 6px; border: 2px solid var(--blue); }
+.io__in { border-right: 0 !important; }
+.io__out { border-left: 0 !important; }
+.io i b { position: absolute; top: -17px; padding: 3px 4px; border-radius: 3px; background: var(--blue); color: #fff; font: 500 9px/1 var(--mono); letter-spacing: .04em; }
+.io__in b { left: -2px; }
+.io__out b { right: -2px; }
+.io__dur { position: absolute; padding: 4px 8px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }

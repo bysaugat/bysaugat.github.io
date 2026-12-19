@@ -31,9 +31,10 @@ window.SITE = {
 
   // The 5 fanned cards at the top (centre one is at the front) and the phone in the contact card.
   // Use the names from workInfo below.
-  heroVideos: ["yolo-v2-1", "yolo-bfcm-2", "e-sewa"],
+  heroVideos: ["cinematographer", "yolo-bfcm-2", "e-sewa"],
   // The phone can play a hand-picked part of a reel instead of its loop (here: the captioned intro of YOLO BFCM 2)
   phoneClips: {
+    "cinematographer": { src: "assets/hero/phone-cine-intro.mp4", poster: "assets/hero/phone-cine-intro.jpg" },
     "yolo-bfcm-2": { src: "assets/hero/phone-bfcm2-intro.mp4", poster: "assets/hero/phone-bfcm2-intro.jpg" },
   },
 

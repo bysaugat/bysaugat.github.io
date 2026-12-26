@@ -7,10 +7,15 @@
   <meta name="description" content="Saugat Sharma is a video editor and motion designer from Nepal, making short-form reels, brand ads and motion graphics.">
   <meta name="theme-color" content="#cdccc7">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <script>/* the first video starts loading here, ahead of the fonts and styles; it is put in its place in the opening below */
+    (function () { var v = window.OPENING = document.createElement('video'), k = matchMedia('(max-width: 760px)').matches ? 'tall' : 'wide';
+      v.className = 'opening__vid'; v.muted = v.loop = v.playsInline = true; ['muted', 'loop', 'playsinline'].forEach(function (a) { v.setAttribute(a, ''); }); v.setAttribute('aria-hidden', 'true');
+      v.preload = 'auto'; v.poster = 'assets/hero/opening-' + k + '.jpg?v=68'; v.src = 'assets/hero/opening-' + k + '.mp4?v=68'; })();</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/v51.css?v=65">
+  <link id="gfonts" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="css/v51.css?v=68">
 </head>
 <body>
   <!-- v51 (2026-12-14): Content Architecture ASCII showreel is the first page (replaces the Elliot ring, the hand-drawn S and
@@ -62,7 +67,7 @@
     <section class="opening" data-name="Hello">
       <div class="opening__stick">
         <div class="opening__paper grid-bg" aria-hidden="true"></div>
-        <video class="opening__vid" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <script>document.currentScript.replaceWith(window.OPENING);</script>
         <canvas class="opening__asc" aria-hidden="true"></canvas>
         <div class="opening__shade" aria-hidden="true"></div>
         <div class="opening__center">
@@ -272,9 +277,9 @@
       </div>
     </div>
   </div>
-  <script src="content.js?v=65"></script>
+  <script src="content.js?v=68"></script>
   <script src="works.js?v=52"></script>
   <script src="assets/atlas/atlas.js?v=51"></script>
-  <script src="js/v51.js?v=65"></script>
+  <script src="js/v51.js?v=68"></script>
 </body>
 </html>

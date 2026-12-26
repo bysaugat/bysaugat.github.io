@@ -35,7 +35,7 @@ window.SITE = {
   // The phone can play a hand-picked part of a reel instead of its loop (here: the captioned intro of YOLO BFCM 2)
   phoneClips: {
     "cinematographer": { src: "assets/hero/phone-cine-intro.mp4", poster: "assets/hero/phone-cine-intro.jpg" },
-    "yolo-bfcm-2": { src: "assets/hero/phone-bfcm2-intro.mp4", poster: "assets/hero/phone-bfcm2-intro.jpg" },
+    "yolo-bfcm-2": { src: "assets/hero/phone-bfcm2-intro.mp4?v=68", poster: "assets/hero/phone-bfcm2-intro.jpg" },
   },
 
   // The wide film in "Long-form" (opens up as you scroll to it). clip = the muted preview it plays.

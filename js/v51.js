@@ -8,6 +8,12 @@
   var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (txt !== undefined && txt !== null) { e.textContent = txt; } return e; };
   var mqPhone = matchMedia('(max-width: 760px)');
   var PHONE = mqPhone.matches, REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* v64: the font list loads beside the page, not in front of it; fn runs once the fonts are really usable */
+  function onFonts(fn) {
+    if (!document.fonts || !document.fonts.load) { fn(); return; }
+    var lk = document.getElementById('gfonts'), go = function () { Promise.all(['500 16px "Inter Tight"', '500 12px "JetBrains Mono"', 'italic 400 16px "Instrument Serif"'].map(function (f) { return document.fonts.load(f); })).then(fn, fn); };
+    if (!lk || lk.media === 'all') { go(); } else { lk.addEventListener('load', function () { requestAnimationFrame(go); }); lk.addEventListener('error', fn); }
+  }
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   var smooth = function (a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -147,44 +153,22 @@
   }
 
   /* ---------------------------------------------------------------- 1 opening (Content Architecture): the showreel as live characters.
-     v52 (2026-12-17): same look as before, but drawn by the GPU in one pass (the old 2D canvas drew up to 41k glyphs one by one,
-     ~46 ms a frame at the finest size, so the end of the transition stuttered). The glyphs read a tiny copy of the reel
-     (opening-*-ascii.mp4, 0.1 MB) and the sharp reel loads only when it is about to be needed. At the end of the hold the
-     video shrinks into a rounded card while black turns to paper, so the page hands over to the next section without a hard edge. */
+     v64 (2026-12-26): ONE video feeds both the characters and the picture under them, and the change-over follows the scroll only.
+     (Before, a tiny hidden video drove the characters and a second, sharp one had to load, seek and start in the middle of the
+     scroll: on a normal line it came late, showed, stalled, fell back to characters and snapped in.) The reel is asked for in
+     index.html, before the styles and scripts below it. Until its first frame the characters read the still, which is the reel's own first frame. */
   var oExit = -1, opening = $('.opening'), oStick = $('.opening__stick'), oVid = $('.opening__vid'), oCv = $('.opening__asc');
   var RAMP = ' .:-=+*#%@', oT = 0, oC = 0, oLast = 0, oPrev = 0, oOn = true, oRaf = 0, settle = 0, oJit = [], oRes = $('.opening__res b');
   for (var oj = 0; oj < 400; oj++) { oJit.push(Math.random() * .18); }   /* ragged settle edge, one offset per row (2D fallback) */
-  oVid.dataset.src = PHONE ? 'assets/hero/opening-tall.mp4?v=52' : 'assets/hero/opening-wide.mp4?v=52';
-  oVid.poster = PHONE ? 'assets/hero/opening-tall.jpg?v=52' : 'assets/hero/opening-wide.jpg?v=52';
-  var oAsc = el('video'); oAsc.muted = true; oAsc.loop = true; oAsc.playsInline = true; oAsc.setAttribute('playsinline', ''); oAsc.setAttribute('muted', ''); oAsc.preload = 'auto';
-  oAsc.src = PHONE ? 'assets/hero/opening-tall-ascii.mp4?v=55' : 'assets/hero/opening-wide-ascii.mp4?v=55';
-  var oPost = new Image(); oPost.decoding = 'async'; oPost.src = oVid.poster;   /* if the glyph reel can't load or play, the glyphs read the still */
-  var sharpAsked = false;
-  function wantSharp() {
-    if (sharpAsked) { return; } sharpAsked = true;
-    oVid.addEventListener('loadeddata', function () { try { if (oAsc.readyState >= 1) { oVid.currentTime = oAsc.currentTime % (oVid.duration || 10); } } catch (eT) {} }, { once: true });
-    if (oOn) { play(oVid); } else { oVid.preload = 'auto'; oVid.src = oVid.dataset.src; }
-  }
-  oAsc.addEventListener('error', function () { oAsc = oVid; wantSharp(); });   /* no tiny copy: read the sharp reel instead */
-  /* v56 (2026-12-18): load queue, so nothing waits for its own moment: tiny glyph reel → sharp reel → first phone reel.
-     (v55 asked for the sharp reel 2.5 s after the intro and the phone reel only when the phone arrived: on a slow line
-     both showed a frozen still right after the hand-off.) */
-  oAsc.addEventListener('canplaythrough', function () { setTimeout(wantSharp, 250); }, { once: true });
+  var oPost = new Image(); oPost.decoding = 'async'; oPost.src = oVid.poster;
   var phonePre = false;
   function preloadPhone() {
     if (phonePre) { return; } phonePre = true;
     var v0 = heroVids[0]; if (v0 && !v0.getAttribute('src') && v0.dataset.src) { wake(v0); v0.preload = 'auto'; v0.src = v0.dataset.src; v0.load(); }
   }
-  oVid.addEventListener('canplaythrough', preloadPhone, { once: true });
+  if (oVid.readyState >= 4) { preloadPhone(); } else { oVid.addEventListener('canplaythrough', preloadPhone, { once: true }); }
   setTimeout(preloadPhone, 6000);
-  /* the characters hand over to the sharp reel only once it is really playing (a still poster never shows in between) */
-  var oReady = 0, oMix = 0;
   function oKick() { if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); } }
-  function oLive() { return (oVid.readyState >= 3 && !oVid.paused) || !!oVid._blocked; }   /* playing, or play refused: then its still (poster / first frame) takes over */
-  function oCheck() { var r = oLive() ? 1 : 0; if (r !== oReady) { oReady = r; oKick(); } }
-  oVid._onBlock = oCheck;
-  ['playing', 'canplaythrough', 'progress'].forEach(function (ev) { oVid.addEventListener(ev, oCheck); });
-  oVid.addEventListener('waiting', function () { oReady = 0; oKick(); });   /* a stall mid-play: back to the moving characters until it can play on */
   var oDpr = Math.min(PHONE ? 1.5 : 2, devicePixelRatio || 1);
   var oGL = null, oG = null, oOff = document.createElement('canvas'), oOG = null;
   try { oGL = oCv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false }); } catch (eG) { oGL = null; }
@@ -251,27 +235,23 @@
     oGL.activeTexture(oGL.TEXTURE1); oGL.texImage2D(oGL.TEXTURE_2D, 0, oGL.RGBA, oGL.RGBA, oGL.UNSIGNED_BYTE, oAtlas);
     oGL.uniform2f(oU.uTile, cw / tw, ch / th); oAtlasCell = cell;
   }
-  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { oAtlasCell = 0; oLast = 0; }); }
+  onFonts(function () { oAtlasCell = 0; oLast = 0; });
   function oSize() { oCv.width = Math.round(innerWidth * oDpr); oCv.height = Math.round(oStick.clientHeight * oDpr); if (oGL) { oGL.viewport(0, 0, oCv.width, oCv.height); } oLast = 0; }
   oSize(); addEventListener('resize', oSize);
   function oFrame(now) {
     oRaf = 0; if (!oOn) { oPrev = 0; return; }
     var dt = oPrev ? Math.min(100, now - oPrev) : 16.7; oPrev = now;
-    oC += (oT - oC) * (1 - Math.pow(.9, dt / 16.67)); if (Math.abs(oT - oC) < .0005) { oC = oT; }   /* the same ease as before (.1 a frame at 60 Hz), on any screen rate */
+    oC += (oT - oC) * (1 - Math.pow(oExit > 0 ? .8 : .9, dt / 16.67)); if (Math.abs(oT - oC) < .0005) { oC = oT; }   /* the same ease as before (.1 a frame at 60 Hz), on any screen rate; a fast flick catches up before the card hand-off */
     var raw = clamp((oC - .4) / .45, 0, 1);   /* the earlier (v51 live) transition, his pick 2026-12-14 */
-    if (!oReady && oLive()) { oReady = 1; }
-    oMix = oReady ? Math.min(1, oMix + dt / 420) : Math.max(0, oMix - dt / 420);   /* the sharp reel eases in (or out, if it stalls) over ~0.4 s */
-    var res = raw * oMix;
+    var res = raw;
     if (!(oC === oT && res >= 1)) { oRaf = requestAnimationFrame(oFrame); } else { oPrev = 0; }   /* sleeps only once the video is fully in and the scroll is still */
     oStick.style.setProperty('--op', oC.toFixed(4)); oStick.style.setProperty('--vid', (res * res).toFixed(4));
-    if (raw > 0 || oC > .2) { wantSharp(); }
-    if (oVid.paused && !oVid._blocked && sharpAsked && oOn && raw > 0) { play(oVid); }
-    if (res >= 1) { if (oAsc !== oVid) { pause(oAsc); } return; }
-    if (oAsc.paused && !oAsc._blocked) { play(oAsc); }
+    if (oVid.paused && !oVid._blocked) { play(oVid); }
+    if (res >= 1) { return; }
     if (now - oLast < 45) { return; } oLast = now;
     var W = innerWidth, H = oStick.clientHeight, cell = Math.max(5, Math.round((PHONE ? 9 : 11) - oC * 6));
     if (oRes) { oRes.textContent = pad2(cell); }
-    var cols = Math.ceil(W / cell), rows = Math.ceil(H / (cell * 1.25)), d = null, oSrc = oAsc.readyState >= 2 ? oAsc : (oPost.complete && oPost.naturalWidth ? oPost : null), have = !!oSrc && settle > 0;
+    var cols = Math.ceil(W / cell), rows = Math.ceil(H / (cell * 1.25)), d = null, oSrc = oVid.readyState >= 2 ? oVid : (oPost.complete && oPost.naturalWidth ? oPost : null), have = !!oSrc && settle > 0;
     if (have) {
       oOff.width = cols; oOff.height = rows;
       var vw = oSrc.videoWidth || oSrc.naturalWidth, vhh = oSrc.videoHeight || oSrc.naturalHeight, sr = cols / (rows * 1.25), sw = vw, sh = vhh, sx = 0, sy = 0;
@@ -305,7 +285,7 @@
       }
     }
   }
-  function oStart() { if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); } if (oOn) { play(oAsc); if (sharpAsked) { play(oVid); } } }
+  function oStart() { if (!oRaf && oOn) { oRaf = requestAnimationFrame(oFrame); } if (oOn) { play(oVid); } }
 
   /* ---------------------------------------------------------------- 4 selected work: wall of reels, all playing, lens in WebGL */
   var mosaicSec = $('.mosaic'), mosaic = $('.mosaic__grid');
@@ -699,7 +679,7 @@
         if (e.target === long && e.isIntersecting) { wake(lVid); }
         if (e.target === hero) { heroOn = e.isIntersecting; if (heroOn) { play(heroVids[heroStep]); var n1 = heroVids[(heroStep + 1) % heroVids.length]; if (n1 && !n1.getAttribute('src') && n1.dataset.src) { wake(n1); n1.preload = 'auto'; n1.src = n1.dataset.src; n1.load(); } } else { pause(heroVids[heroStep]); } }
         if (e.target === film && fVid) { if (e.isIntersecting) { play(fVid); } else { pause(fVid); } }
-        if (e.target === opening) { oOn = e.isIntersecting; if (oOn) { oStart(); } else { pause(oVid); pause(oAsc); } }
+        if (e.target === opening) { oOn = e.isIntersecting; if (oOn) { oStart(); } else { pause(oVid); } }
         if (e.target === mosaicSec) { mosOn = e.isIntersecting; }
         if (e.target === mosaicSec && LENS) { if (e.isIntersecting) { LENS.start(); } else { LENS.stop(); } }
         if (e.target === long) { longOn = e.isIntersecting; }
@@ -723,12 +703,12 @@
   }
 
   /* ---------------------------------------------------------------- scroll: one rAF per scroll frame, only on-screen parts */
-  var vh = innerHeight, ticking = false, filmSeen = false, longSeen = false, oSeen = false;
+  var hRings = $('.hero__rings'), vh = innerHeight, ticking = false, filmSeen = false, longSeen = false, oSeen = false;
   function prog(sec) { var r = sec.getBoundingClientRect(); return { p: clamp(-r.top / Math.max(1, r.height - vh), 0, 1), on: r.bottom > 0 && r.top < vh }; }
   function update() {
     ticking = false;
     var h = prog(hero);
-    if (h.on) { hero.style.setProperty('--hp', h.p.toFixed(4)); setStep(Math.min(heroWorks.length - 1, Math.floor(h.p * heroWorks.length * .999))); }
+    if (h.on) { hRings.style.setProperty('--hp', h.p.toFixed(4)); setStep(Math.min(heroWorks.length - 1, Math.floor(h.p * heroWorks.length * .999))); }
     var f = prog(film);
     if (f.on) { filmT = f.p; if (!filmSeen) { filmC = filmT; } filmGo(); } filmSeen = f.on;   /* v57: arriving by a jump starts from where you are, not from the last visit */
     var lr = long.getBoundingClientRect();
@@ -770,8 +750,6 @@
     film.style.setProperty('--fu', outQuint(clamp((p - .04) / .4, 0, 1)).toFixed(4));   /* rise + come upright */
     film.style.setProperty('--fg', inOut(clamp((p - .24) / .46, 0, 1)).toFixed(4));
     film.style.setProperty('--fx', outQuint(clamp((p - .8) / .2, 0, 1)).toFixed(4));
-    if (p > .3 && !offImg) { offImg = new Image(); offImg.src = 'assets/hero/media-offline.jpg'; }   /* the real Media Offline frame, ready before the gag */
-    offCheck();
   }
   function filmTick() {
     filmRaf = 0;
@@ -800,7 +778,7 @@
 
   /* v57: back from another tab or app (or the first tap after the phone refused to autoplay): whatever is on screen plays again */
   function resumeAll() {
-    [oVid, oAsc, fVid, lVid].concat(heroVids).forEach(function (v) { if (v) { v._blocked = false; } });
+    [oVid, fVid, lVid].concat(heroVids).forEach(function (v) { if (v) { v._blocked = false; } });
     if (oOn) { oStart(); oKick(); }
     if (heroOn && heroVids[heroStep]) { play(heroVids[heroStep]); }
     if (filmOn && fVid) { play(fVid); }
@@ -808,9 +786,19 @@
     if (mosOn && LENS) { LENS.start(); }
     update();
   }
+  /* v64: a watchman. Whatever should be playing on screen is checked twice a second: paused → play again; no picture after 5 s → load again (twice at most) */
+  function nudge(v) {
+    if (!v || v._blocked) { return; }
+    if (v.paused) { play(v); }
+    if (v.readyState < 2) { v._cold = (v._cold || 0) + 1; if ((v.error || v._cold > 10 && v.networkState !== 2) && (v._again || 0) < 2) { v._again = (v._again || 0) + 1; v._cold = 0; v.load(); play(v); } } else { v._cold = 0; }
+  }
+  setInterval(function () {
+    if (document.hidden || !lb.hidden) { return; }
+    if (oOn) { nudge(oVid); } if (heroOn) { nudge(heroVids[heroStep]); } if (filmOn) { nudge(fVid); } if (longOn) { nudge(lVid); }
+  }, 500);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { resumeAll(); } });
   addEventListener('pageshow', function (e) { if (e.persisted) { resumeAll(); } });
-  var anyBlocked = function () { return [oVid, oAsc, fVid, lVid].concat(heroVids).some(function (v) { return v && v._blocked; }); };
+  var anyBlocked = function () { return [oVid, fVid, lVid].concat(heroVids).some(function (v) { return v && v._blocked; }); };
   ['touchend', 'click'].forEach(function (ev) { document.addEventListener(ev, function () { if (anyBlocked()) { resumeAll(); } }, { passive: true }); });
 
   /* ---------------------------------------------------------------- play cursor (desktop): over anything that plays, the pointer becomes a "Watch" disc */
@@ -950,7 +938,7 @@
     if (started) { return; } started = true;
     setStep(0); fitAll(); update(); oStart();
   }
-  function endIntro() { if (introDone) { return; } introDone = true; settle = 1; decodeTo(dLen); tLive.textContent = TL; oSkip.classList.add('gone'); setTimeout(wantSharp, 2500); }
+  function endIntro() { if (introDone) { return; } introDone = true; settle = 1; decodeTo(dLen); tLive.textContent = TL; oSkip.classList.add('gone'); }
   function runIntro() {
     var t0 = performance.now(), sp = PHONE ? .75 : 1;
     oSkip.addEventListener('click', endIntro);
@@ -967,7 +955,7 @@
   }
   start();
   if (seen || REDUCE || /[?&]skip/.test(location.search)) { endIntro(); } else { runIntro(); }
-  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitReady); setTimeout(fitReady, 2500); } else { fitReady(); }
+  onFonts(fitReady); setTimeout(fitReady, 2500);
 
   /* ---------------------------------------------------------------- surprises (v52 2026-12-17; v56 2026-12-18: J K L removed, editor gags added) */
   var T0 = performance.now();
@@ -1045,160 +1033,6 @@
     });
   })();
 
-  /* 3 media offline (v58; v61: no tear/glitch, a straight cut): the first time the featured film fills the screen it cuts to
-       his Media Offline frame, then the camera pulls back: the film was the viewer of a DaVinci Resolve Edit page all along, showing the red
-       "Media Offline" frame, its clip red in the timeline. A cursor right-clicks the clip, Relink Clips…, the Relink Media
-       dialog runs a Disk Search (FINAL.mov, FINAL_v2.mov, FINAL_REAL.mov… FINAL_v7_REAL_final_(2).mov ✓), the clip turns
-       blue, play is pressed and the camera pushes back into the viewer: the film plays on. ~6 s, once a visit.
-       Scroll away mid-gag and it cleans up at once. */
-  /* v61: it used to fire only inside a narrow scroll window, only while the film was already playing and only from the
-       scroll easing, and scrolling on during it cancelled it for good, so it often never showed. Now: checked on scroll
-       AND every 300 ms while the film is on screen, any time the film fills the screen (no need for the film to be
-       playing), it waits for the Media Offline photo, and if it was cut short it plays again the next time (twice max). */
-  var offDone = false, offImg = null, offBusy = false, offTries = 0, offWait = 0;
-  function offCheck() {
-    if (offDone || offBusy || REDUCE || !fVid || !fw || !filmOn || document.hidden || !lb.hidden) { return; }
-    if (!offImg) { offImg = new Image(); offImg.src = 'assets/hero/media-offline.jpg'; }
-    if (filmC < .62 || filmT < .62 || filmT > .93) { return; }   /* only once the film fills the screen */
-    if (!offImg.complete && !offWait) { offWait = performance.now(); }
-    if (!offImg.complete && performance.now() - offWait < 1500) { return; }   /* the red frame must be his real photo */
-    mediaOffline();
-  }
-  setInterval(function () { if (filmOn) { offCheck(); } }, 300);
-  /* while it runs the page holds still (wheel, touch and scroll keys wait), so nobody scrolls past the punchline;
-     three tries to scroll on and it wraps up at once */
-  var offLock = null;
-  function holdScroll(on, done) {
-    var KEYS = { ' ': 1, PageDown: 1, PageUp: 1, ArrowDown: 1, ArrowUp: 1, Home: 1, End: 1 };
-    if (on && !offLock) {
-      var tries = 0, lastTry = 0;
-      var stop = function (e) {
-        if (e.type === 'keydown' && (!KEYS[e.key] || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))) { return; }
-        if (e.cancelable) { e.preventDefault(); }
-        var now = performance.now(); if (now - lastTry > 300) { tries++; } lastTry = now;
-        if (tries >= 3) { done(); }
-      };
-      offLock = stop;
-      addEventListener('wheel', stop, { passive: false }); addEventListener('touchmove', stop, { passive: false }); addEventListener('keydown', stop);
-    } else if (!on && offLock) {
-      removeEventListener('wheel', offLock, { passive: false }); removeEventListener('touchmove', offLock, { passive: false }); removeEventListener('keydown', offLock);
-      offLock = null;
-    }
-  }
-  function mediaOffline() {
-    if (offDone || offBusy) { return; }
-    var box = $('.film__player'); if (!box) { return; }
-    offBusy = true; offTries++;
-    var touch = matchMedia('(hover: none)').matches, NAME = 'FINAL_v7_REAL_final_(2).mov';
-    function ic(d, c) { return '<i' + (c ? ' class="' + c + '"' : '') + '><svg viewBox="0 0 16 16"><path d="' + d + '"/></svg></i>'; }
-    var PAGES = [['Media', 'M2 3h12v10H2zM3.5 4.5v7h9v-7z'], ['Cut', 'M2 4h7v2H2zM10 4h4v2h-4zM2 8h4v2H2zM7 8h7v2H7zM2 12h12v1.5H2z'],
-      ['Edit', 'M2 3h6v2.2H2zM9 3h5v2.2H9zM2 7h9v2.2H2zM2 11h4v2.2H2zM7 11h7v2.2H7z'], ['Fusion', 'M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zm0 3a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7z'],
-      ['Color', 'M8 1.5a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4zM4.8 7.6a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4zM11.2 7.6a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4z'],
-      ['Fairlight', 'M2 6h1.8v4H2zM5 3h1.8v10H5zM8 5h1.8v6H8zM11 2h1.8v12H11z'], ['Deliver', 'M8 1.5l5.5 6.5H10v6.5H6V8H2.5z']];
-    var pages = PAGES.map(function (p) { return '<span' + (p[0] === 'Edit' ? ' class="on"' : '') + '><svg viewBox="0 0 16 16"><path d="' + p[1] + '"/></svg><b>' + p[0] + '</b></span>'; }).join('');
-    var o = el('div', 'moff' + (touch ? ' moff--touch' : '')); o.setAttribute('aria-hidden', 'true');
-    o.innerHTML = '<div class="dv">' +
-        '<div class="dv__top"><span class="dv__tools"><span>Media Pool</span><span>Effects</span><span>Edit Index</span><span>Sound Library</span></span><b>Client_Film_FINAL</b><span class="dv__tools"><span>Mixer</span><span>Metadata</span><span>Inspector</span></span></div>' +
-        '<div class="dv__mid">' +
-          '<div class="dv__pool"><p>Master</p><div class="dv__grid">' +
-            '<figure class="dv__clip"><i></i><figcaption>A001_C014.mov</figcaption></figure>' +
-            '<figure class="dv__clip t2"><i></i><figcaption>Interview_B.mov</figcaption></figure>' +
-            '<figure class="dv__clip off"><i></i><figcaption>' + NAME + '</figcaption></figure>' +
-            '<figure class="dv__clip au"><i></i><figcaption>Music_bed.wav</figcaption></figure>' +
-          '</div></div>' +
-          '<div class="dv__view"><div class="dv__vh"><span>' + NAME + '</span><b class="dv__tc">01:00:12:04</b></div>' +
-            '<div class="dv__stage"><div class="dv__frame"></div></div>' +
-            '<div class="dv__tp">' + ic('M3 3h1.6v10H3zM13 3v10L5.6 8z') + ic('M12 3v10L4 8z') + ic('M4 4h8v8H4z') + ic('M4 3v10l8.5-5z', 'dv__play') + ic('M11.4 3H13v10h-1.6zM3 3v10l7.4-5z') + '</div></div>' +
-        '</div>' +
-        '<div class="dv__tl"><span class="dv__hd"></span><div class="dv__rul"><span style="left:0">01:00:00:00</span><span style="left:25%">01:00:06:00</span><span style="left:50%">01:00:12:00</span><span style="left:75%">01:00:18:00</span></div>' +
-          '<span class="dv__hd">V1</span><div class="dv__lane"><i class="dv__c v" style="left:1%;width:20.6%">A001_C014.mov</i><i class="dv__c v" style="left:21.8%;width:18.6%">Interview_B.mov</i><i class="dv__c v off" style="left:40.6%;width:24%">' + NAME + '</i><i class="dv__c v" style="left:64.8%;width:23%">A001_C022.mov</i></div>' +
-          '<span class="dv__hd">A1</span><div class="dv__lane"><i class="dv__c a" style="left:1%;width:39.4%">Interview_B.wav</i><i class="dv__c a" style="left:40.6%;width:47.2%">' + NAME + '</i></div>' +
-          '<span class="dv__hd">A2</span><div class="dv__lane"><i class="dv__c a" style="left:1%;width:86.8%">Music_bed.wav</i></div>' +
-          '<i class="dv__phd"></i></div>' +
-        '<div class="dv__pages"><span class="dv__brand">DaVinci Resolve 20</span><div class="dv__pg">' + pages + '</div><span></span></div>' +
-      '</div>' +
-      '<div class="moff__menu"><i>Cut</i><i>Copy</i><i class="dim">Paste</i><hr><i>Disable Clip</i><i class="moff__hit">Relink Clips…</i><i>Reveal in Media Pool</i><hr><i>Clip Attributes…</i></div>' +
-      '<div class="moff__dlg"><div class="moff__bar">Relink Media</div><div class="moff__body"><p>1 clip is offline. Pick its folder or search the disks.</p>' +
-        '<div class="moff__fold"><span>/Volumes/Client SSD/Exports</span><em>1 missing</em></div>' +
-        '<ol class="moff__list"><li><span>FINAL.mov</span><em>no match</em></li><li><span>FINAL_v2.mov</span><em>no match</em></li><li><span>FINAL_REAL.mov</span><em>no match</em></li><li><span>' + NAME + '</span><em>found</em></li></ol>' +
-        '<div class="moff__prog"><i></i></div></div>' +
-        '<div class="moff__foot"><b>Cancel</b><b>Locate</b><b class="moff__go">Disk Search</b></div></div>' +
-      '<i class="moff__cur"><svg viewBox="0 0 24 24"><path d="M5 2.5v17.2l4.4-4.1 2.9 6.6 3-1.3-2.9-6.5h6.1z"/></svg></i>';
-    box.appendChild(o);
-    var W = box.clientWidth, H = box.clientHeight, dv = $('.dv', o), frame = $('.dv__frame', o), cur = $('.moff__cur', o), menu = $('.moff__menu', o), rows = $$('.moff__list li', o);
-    /* the frozen frame: once relinked the viewer shows it (the poster if the film had no picture yet) */
-    var shot = null;
-    try {
-      if (fVid.readyState >= 2 && fVid.videoWidth) {
-        var full = document.createElement('canvas'), vw = fVid.videoWidth, vhh = fVid.videoHeight; full.width = 640; full.height = Math.round(640 * vhh / vw);
-        full.getContext('2d').drawImage(fVid, 0, 0, full.width, full.height); shot = full.toDataURL('image/jpeg', .82);
-      }
-    } catch (eS) { shot = null; }
-    if (!shot && fw.poster) { shot = fw.poster; }
-    /* the push: a transform that makes the viewer's frame cover the whole player, so pulling back from it to "none"
-       reads as the camera leaving the film and finding the Resolve window around it */
-    function push(on) {
-      if (!on) { dv.style.transform = 'none'; return; }
-      var a = o.getBoundingClientRect(), f = frame.getBoundingClientRect(); if (!f.width || !a.width) { return; }
-      var k = o.clientWidth / a.width, s = Math.max(a.width / f.width, a.height / f.height);
-      var tx = ((a.width - f.width * s) / 2 - (f.left - a.left) * s) * k, ty = ((a.height - f.height * s) / 2 - (f.top - a.top) * s) * k;
-      dv.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
-    }
-    function rel(n) { var a = o.getBoundingClientRect(), b = n.getBoundingClientRect(); return [(b.left - a.left + b.width * .5) / a.width * 100, (b.top - a.top + b.height * .55) / a.height * 100]; }
-    function relDv(n) {   /* inside the Resolve window: from its untransformed layout, so the aim holds while the camera still moves */
-      var x = 0, y = 0, e = n, w = n.offsetWidth || n.getBoundingClientRect().width, h = n.offsetHeight || n.getBoundingClientRect().height;
-      while (e && e !== dv) { x += e.offsetLeft || 0; y += e.offsetTop || 0; e = e.offsetParent; }
-      return [(x + w * .5) / dv.offsetWidth * 100, (y + h * .55) / dv.offsetHeight * 100];
-    }
-    function at(p) { cur.style.left = p[0].toFixed(2) + '%'; cur.style.top = p[1].toFixed(2) + '%'; }
-    function press() { cur.classList.remove('down'); void cur.offsetWidth; cur.classList.add('down'); }
-    var clip = $('.dv__c.off', o), hit = $('.moff__hit', o), go = $('.moff__go', o), playB = $('.dv__play', o);
-    var steps = [
-      [0, function () {   /* a straight cut to his Media Offline frame (no glitch), held a beat, then the camera pulls back */
-        holdScroll(true, function () { relink(true); }); pause(fVid); o.classList.add('is-snap'); push(true); o.classList.add('is-dv'); root.classList.add('is-moff');
-        void dv.offsetWidth; o.classList.remove('is-snap'); }],
-      [1000, function () { push(false); }],
-      [1900, function () { at([97, 99]); o.classList.add('is-cur'); }],
-      [1950, function () { at(relDv(clip)); }],
-      [2600, function () {   /* right-click: the menu opens at the cursor, kept inside the frame */
-        press(); var ow = o.clientWidth, oh = o.clientHeight, mw = menu.offsetWidth + 8, mh = menu.offsetHeight + 8;
-        var mx = parseFloat(cur.style.left) / 100 * ow, my = parseFloat(cur.style.top) / 100 * oh, lft = mx + mw > ow - 6, up = my + mh > oh - 6;
-        menu.style.left = clamp(lft ? mx - mw : mx + 4, 4, ow - mw) + 'px'; menu.style.top = clamp(up ? my - mh : my + 4, 4, oh - mh) + 'px';
-        menu.style.transformOrigin = (lft ? '100% ' : '0 ') + (up ? '100%' : '0'); o.classList.add('is-menu'); }],
-      [2900, function () { at(rel(hit)); }],
-      [3300, function () { hit.classList.add('on'); press(); }],
-      [3500, function () { o.classList.remove('is-menu'); o.classList.add('is-dlg'); }],
-      [3750, function () { at(rel(go)); }],
-      [4150, function () { press(); go.classList.add('on'); o.classList.add('is-search'); }],
-      [4300, function () { go.classList.remove('on'); rows[0].className = 'try'; }],
-      [4500, function () { rows[0].className = 'no'; rows[1].className = 'try'; }],
-      [4700, function () { rows[1].className = 'no'; rows[2].className = 'try'; }],
-      [4900, function () { rows[2].className = 'no'; rows[3].className = 'yes'; o.classList.add('is-found'); }],
-      [5400, function () {   /* relinked: the clip turns blue, the viewer and the pool thumbnail get the picture back */
-        o.classList.remove('is-dlg'); o.classList.add('is-fixed');
-        if (shot) { frame.style.backgroundImage = 'url(' + shot + ')'; $('.dv__clip.off i', o).style.backgroundImage = 'url(' + shot + ')'; } }],
-      [5600, function () { at(relDv(playB)); }],
-      [6000, function () { press(); playB.classList.add('on'); }],
-      [6150, function () { o.classList.remove('is-cur'); push(true); }],   /* push back into the viewer: it covers the player again */
-      [7000, function () { relink(true); }]
-    ];
-    var t0 = performance.now(), k = 0, over = false;
-    function relink(nice) {
-      if (over) { return; } over = true;
-      o.classList.add('is-out'); root.classList.remove('is-moff'); play(fVid); offBusy = false; holdScroll(false);
-      if (nice || offTries >= 2) { offDone = true; }   /* cut short: it gets one more go the next time the film fills the screen */
-      if (nice) { setTimeout(function () { toast('Relinked 1 of 1 clips · I fix these before you ever see them'); }, 300); }
-      setTimeout(function () { if (o.parentNode) { o.parentNode.removeChild(o); } }, nice ? 600 : 300);
-    }
-    (function f(now) {
-      if (over) { return; }
-      var t = now - t0;
-      if (!filmOn || filmT < .45 || document.hidden) { relink(false); return; }   /* scrolled away: tidy up, no gag half-way */
-      while (k < steps.length && t >= steps[k][0]) { steps[k][1](); k++; }
-      requestAnimationFrame(f);
-    })(t0);
-  }
-
   /* 9 v61 (2026-12-19) more surprises, all in the site's own look */
   /* 9a the phone shows Instagram's safe zones: click or tap it */
   (function () {
@@ -1220,7 +1054,7 @@
     var C = ['#0000c4', '#111111', '#d62026', '#22b14c'];
     function arm() { clearTimeout(t); t = setTimeout(start, IDLE); }
     function start() {
-      if (on || REDUCE || document.hidden || !lb.hidden || (crashEl && !crashEl.hidden) || root.classList.contains('is-moff')) { arm(); return; }
+      if (on || REDUCE || document.hidden || !lb.hidden || (crashEl && !crashEl.hidden)) { arm(); return; }
       on = true; box = el('div', 'ss'); box.setAttribute('aria-hidden', 'true');
       box.innerHTML = '<div class="ss__logo"><b>SAUGAT</b><span class="mono">NO SIGNAL · EDITS ON STANDBY</span></div><p class="ss__tip mono">Timeline idle · move to resume</p>';
       document.body.appendChild(box); lg = $('.ss__logo', box);
@@ -1261,7 +1095,7 @@
     document.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('a, button, .rbar')) { quiet = performance.now() + 2500; } }, true);   /* jumps the site makes itself don't count */
     addEventListener('scroll', function () {
       var now = performance.now(), dy = Math.abs(scrollY - lastY), dt = now - lastT; lastY = scrollY; lastT = now;
-      if (dt <= 0 || dt > 120 || now < cool || now < quiet || root.classList.contains('is-moff')) { return; }
+      if (dt <= 0 || dt > 120 || now < cool || now < quiet) { return; }
       var v = dy / dt * 1000;
       if (v < (PHONE ? 7000 : 9000)) { return; }
       cool = now + 20000;
@@ -1289,7 +1123,7 @@
       var s = window.getSelection && getSelection(), txt = s ? String(s) : ''; clear();
       if (!txt.trim() || !s.rangeCount) { return; }
       var r = s.getRangeAt(0), a = r.commonAncestorContainer; a = a.nodeType === 1 ? a : a.parentElement;
-      if (!a || (a.closest && a.closest('input, textarea, .crash, .lightbox, .moff'))) { return; }
+      if (!a || (a.closest && a.closest('input, textarea, .crash, .lightbox'))) { return; }
       /* the marks sit at the two ends of the selection: caret rects, not the boxes of whole elements the range crosses */
       var f = caret(r, false), l = caret(r, true); if (!f || !l) { return; }
       var n = txt.replace(/\s+/g, ' ').trim().length, fr = Math.max(1, Math.round(n / 15 * 25)), s2 = Math.floor(fr / 25);
